@@ -9,7 +9,7 @@
   "repository": {
     "url": "https://github.com/zazuko/vscode-sparql-notebook.git"
   },
-  "version": "1.0.14",
+  "version": "1.0.15",
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -250,8 +250,11 @@
     "util": "^0.12.5"
   },
   "dependencies": {
+    "@rdfjs-elements/formats-pretty": "^0.6.8",
+    "@zazuko/env": "^3.0.1",
     "@zazuko/prefixes": "^2.2.0",
     "oxigraph": "^0.5.0-beta.4 ",
+    "rdf-validate-shacl": "^0.6.5",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "tslib": "^2.8.1"

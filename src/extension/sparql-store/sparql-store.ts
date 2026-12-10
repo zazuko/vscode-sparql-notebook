@@ -119,6 +119,30 @@ export class SparqlStore {
     }
 
     /**
+     * Execute a SPARQL UPDATE query.
+     * 
+     * @param query SPARQL query of type UPDATE
+     * @throws Error if the query is not an UPDATE query
+     */
+    update(query: SparqlQuery): void | never {
+        const updateKinds = [
+            SPARQLQueryKind.insert,
+            SPARQLQueryKind.delete,
+            SPARQLQueryKind.load,
+            SPARQLQueryKind.clear,
+            SPARQLQueryKind.drop,
+            SPARQLQueryKind.create
+        ];
+
+        if (!updateKinds.includes(query.kind)) {
+            throw new Error('Query is not an UPDATE query');
+        }
+
+        const options = this.#queryOptions;
+        this.#store.update(query.queryString, options as any);
+    }
+
+    /**
      * Execute a SPARQL DESCRIBE query and return the result as a turtle string.
      * 
      * @param query SPARQL query of type DESCRIBE

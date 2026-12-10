@@ -11,6 +11,7 @@ export function createStoreFromFile(sparqlNotebookCellStatusBarItemProvider: Spa
         try {
             await fileEndpoint.addFile(rdfFile);
             notebookEndpoint.endpoint = fileEndpoint;
+            notebookEndpoint.updateEndpoint = fileEndpoint;
             sparqlNotebookCellStatusBarItemProvider.updateCellStatusBarItems();
         } catch (e) {
             window.showErrorMessage('Error loading file: ' + e);

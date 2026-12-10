@@ -1,0 +1,8 @@
+[
+  {
+    "kind": 2,
+    "language": "sparql",
+    "value": "# [endpoint=https://lindas.admin.ch/query]\n\nPREFIX psm: <https://agriculture.ld.admin.ch/plant-protection/>\nPREFIX schema: <http://schema.org/>\nPREFIX appPrefix: <https://wwww.dashboard.blv.admin.ch/ontology/>\n\nSELECT * WHERE {\n    {\n        # the dispalyed props\n        VALUES ?productType {\n            psm:ParallelImport\n            psm:SalePermission\n            psm:RegularProduct\n        }\n        ?s a ?productType . \n\n    }\n} limit 100",
+    "metadata": {}
+  }
+]

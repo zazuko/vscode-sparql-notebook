@@ -9,7 +9,7 @@
   "repository": {
     "url": "https://github.com/zazuko/vscode-sparql-notebook.git"
   },
-  "version": "1.0.14",
+  "version": "1.0.15",
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -18,10 +18,12 @@
     "Data Science"
   ],
   "keywords": [
-    "sparql"
+    "sparql",
+    "shacl"
   ],
   "activationEvents": [
-    "onNotebook:sparql-notebook"
+    "onNotebook:sparql-notebook",
+    "onNotebook:sparql-markdown-notebook"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -33,6 +35,20 @@
         "selector": [
           {
             "filenamePattern": "*.sparqlbook"
+          }
+        ]
+      },
+      {
+        "id": "sparql-markdown-notebook",
+        "type": "sparql-markdown-notebook",
+        "displayName": "SPARQL Markdown Notebook",
+        "priority": "option",
+        "selector": [
+          {
+            "filenamePattern": "*.md"
+          },
+          {
+            "filenamePattern": "*.markdown"
           }
         ]
       }
@@ -108,7 +124,7 @@
     "commands": [
       {
         "command": "sparql-notebook.addQueryFromFile",
-        "title": "Add Query from File ...",
+        "title": "Link Query File ...",
         "icon": {
           "dark": "assets/dark/add.svg",
           "light": "assets/light/add.svg"
@@ -183,6 +199,11 @@
             "type": "boolean",
             "default": true,
             "description": "Format output using prefixes from query."
+          },
+          "sparqlbook.markdownIntegration.enabled": {
+            "type": "boolean",
+            "default": true,
+            "description": "Enable SPARQL/SHACL notebook functionality for markdown files. When enabled, you can open markdown files with 'Open With...' and select 'SPARQL Markdown Notebook' to execute SPARQL and SHACL code blocks."
           }
         }
       }
@@ -191,20 +212,20 @@
   "scripts": {
     "vscode:prepublish": "npm run compile",
     "test": "tsc -p src/test/tsconfig.json && vscode-test",
-    "compile": "npm run clean && npm run copy:oxigraph &&npm run esbuild",
+    "compile": "npm run clean && npm run copy:oxigraph && npm run esbuild",
     "lint": "eslint src --ext ts",
     "deploy": "npx vsce publish",
     "package": "npx vsce package",
     "build:extension": "esbuild ./src/extension/extension.ts --sourcemap --minify --bundle --platform=node --external:vscode --external:pg-native --outfile=./out/extension.js",
     "build:renderer": "esbuild ./src/renderer/sparql-result-json.tsx --sourcemap --minify --jsx=automatic --tsconfig=./src/renderer/tsconfig.json --sourcemap --bundle --format=esm --platform=browser --outfile=./out/renderer/sparql-result-json.js",
-    "build:webview": "cd src/webview/endpoint/endpoint-view && npm run build && rm -rf ../../../../out/webview/ && mkdir -p ../../../../out/webview/ && mv dist/endpoint-view ../../../../out/webview/ ",
-    "copy:oxigraph": "cp node_modules/oxigraph/node_bg.wasm out/",
+    "build:webview": "cd src/webview/endpoint/endpoint-view && npm install && npx ng build && npx shx rm -rf ../../../../out/webview/ && npx shx mkdir -p ../../../../out/webview/ && npx shx mv dist/endpoint-view ../../../../out/webview/",
+    "copy:oxigraph": "npx shx cp node_modules/oxigraph/node_bg.wasm out/",
     "esbuild": "npm run build:extension && npm run build:renderer && npm run build:webview",
-    "clean": "rm -rf out/ && mkdir out/"
+    "clean": "npx shx rm -rf out/ && npx shx mkdir out/"
   },
   "devDependencies": {
     "@types/glob": "^8.1.0",
-    "@types/mocha": "^10.0.9",
+    "@types/mocha": "^10.0.10",
     "@types/node": "18.x",
     "@types/react": "^18.3.22",
     "@types/react-dom": "^18.2.7",
@@ -212,30 +233,33 @@
     "@types/vscode-notebook-renderer": "^1.72.3",
     "@types/vscode-webview": "^1.57.5",
     "@types/webpack-env": "^1.18.5",
-    "@typescript-eslint/eslint-plugin": "^8.12.2",
-    "@typescript-eslint/parser": "^8.12.2",
-    "@vscode/test-cli": "^0.0.12",
+    "@typescript-eslint/eslint-plugin": "^8.58.1",
+    "@typescript-eslint/parser": "^8.58.1",
+    "@vscode/test-cli": "^0.0.11",
     "@vscode/test-electron": "^2.5.2",
     "css-loader": "^7.1.2",
-    "esbuild": "^0.25.9",
+    "esbuild": "^0.28.0",
     "eslint": "^9.13.0",
     "os-browserify": "^0.3.0",
     "path-browserify": "^1.0.1",
+    "shx": "^0.4.0",
     "style-loader": "^4.0.0",
-    "ts-loader": "^9.5.1",
+    "ts-loader": "^9.5.7",
     "typescript": "^5.6.3",
     "url": "^0.11.4",
     "util": "^0.12.5"
   },
   "dependencies": {
+    "@rdfjs-elements/formats-pretty": "^0.6.8",
+    "@zazuko/env": "^3.0.1",
     "@zazuko/prefixes": "^2.2.0",
     "oxigraph": "^0.5.0-beta.4 ",
+    "rdf-validate-shacl": "^0.6.5",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "tslib": "^2.8.1"
   },
   "extensionDependencies": [
-    "stardog-union.stardog-rdf-grammars",
-    "stardog-union.vscode-langserver-sparql",
-    "RandomFractalsInc.vscode-data-table"
+    "stardog-union.stardog-rdf-grammars"
   ]
 }
