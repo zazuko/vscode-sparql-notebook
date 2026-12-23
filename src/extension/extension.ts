@@ -4,6 +4,7 @@ import { SparqlNotebookController } from "./notebook/sparql-notebook-controller"
 import { EndpointConnectionTreeDataProvider } from "./sparql-connection-menu/endpoint-tree-data-provider.class";
 
 import { SparqlNotebookSerializer, MarkdownNotebookSerializer } from "./notebook/file-io";
+import { backupLegacyNotebookIfNeeded, notifyLegacyBackupCreated } from "./notebook/file-io/legacy-notebook-backup";
 import { MarkdownNotebookController, markdownNotebookType } from "./notebook/markdown-notebook-controller";
 import { NotebookPrefixTracker } from "./notebook/notebook-prefix-tracker";
 
@@ -204,6 +205,18 @@ export async function activate(context: vscode.ExtensionContext) {
         }
       }
     });
+  }));
+
+  context.subscriptions.push(vscode.workspace.onWillSaveNotebookDocument(event => {
+    if (event.notebook.notebookType !== extensionId) {
+      return;
+    }
+    event.waitUntil((async () => {
+      const backupUri = await backupLegacyNotebookIfNeeded(event.notebook);
+      if (backupUri) {
+        notifyLegacyBackupCreated(backupUri);
+      }
+    })());
   }));
 
   context.subscriptions.push(vscode.workspace.onDidSaveNotebookDocument(notebookDocument => {

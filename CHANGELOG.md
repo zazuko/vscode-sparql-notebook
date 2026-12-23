@@ -3,8 +3,12 @@
 All notable changes to the "vscode-sparql-notebook" extension will be documented in this file.
 
 ## Unreleased
+- Feature: Track prefix declarations across SPARQL (`PREFIX`) and SHACL (`@prefix` / `PREFIX`) cells in `.sparqlbook` and Markdown notebooks, and pre-populate newly created cells with them (configurable via `sparqlbook.preservePrefixes`).
+- Feature: Automatically include default `sh`, `xsd`, and `rdfs` prefixes in new SHACL cells, and convert prefix syntax (`PREFIX` ↔ `@prefix`) when switching a cell's language between `sparql` and `shacl`.
+- Feature: Preserve `# [endpoint=...]` definition lines from the previous code cell when creating a new cell.
+- Feature: Add **Insert SPARQL Cell Below** and **Insert SHACL Cell Below** buttons to the notebook toolbar and cell menu.
 - Improve: `.sparqlbook` notebooks are now serialized as TOML with multi-line strings instead of single-line escaped JSON strings (`\n`), making Git diffs clean and readable.
-- Backward Compatibility: Existing JSON-formatted `.sparqlbook` files continue to open normally and are converted to TOML when saved.
+- Backward Compatibility: Existing JSON-formatted `.sparqlbook` files continue to open normally and are converted to TOML when saved. Before overwriting a legacy file for the first time, a one-time `<filename>.bak` backup is created automatically.
 
 ⚠️ Note: Once a `.sparqlbook` file is saved in the new TOML format, older versions of the extension (`<= 1.0.15`) will not be able to open it.
 
