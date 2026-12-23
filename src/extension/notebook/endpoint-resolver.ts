@@ -1,49 +1,18 @@
-
+import { Disposable, Uri, window, workspace } from 'vscode';
 import { Endpoint, FileEndpoint, HttpEndpoint } from "../endpoint";
 import { EndpointKind } from "../endpoint/const/endpoint-kind";
 import { SparqlQuery } from '../endpoint/model/sparql-query';
 import { notebookEndpoint } from '../endpoint/endpoint';
 import { NotebookFileLoader } from './notebook-file-loader';
-import { Uri, window } from 'vscode';
 import { connectionManager } from '../extension';
+import {
+    parseAndValidateInlineHttpUrl,
+    resolvesToLocalOrPrivateHost,
+} from './endpoint-url-security';
 
-const ALLOWED_INLINE_PROTOCOLS = new Set(['http:', 'https:']);
-
-function parseAndValidateInlineHttpUrl(rawUrl: string): URL | null {
-    try {
-        const parsed = new URL(rawUrl);
-        if (!ALLOWED_INLINE_PROTOCOLS.has(parsed.protocol)) {
-            return null;
-        }
-        if (parsed.username || parsed.password) {
-            return null;
-        }
-        return parsed;
-    } catch {
-        return null;
-    }
-}
-
-function isLocalOrPrivateHost(hostname: string): boolean {
-    const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
-    if (host === 'localhost' || host === '::1' || host === '0.0.0.0' || host.endsWith('.local')) {
-        return true;
-    }
-    if (host.startsWith('fe80:') || host.startsWith('fc') || host.startsWith('fd')) {
-        return true;
-    }
-    const ipv4Match = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-    if (!ipv4Match) {
-        return false;
-    }
-    const [, a, b] = ipv4Match.map(Number);
-    return (
-        a === 127 ||
-        a === 10 ||
-        (a === 172 && b >= 16 && b <= 31) ||
-        (a === 192 && b === 168) ||
-        (a === 169 && b === 254)
-    );
+export interface EndpointResolutionResult {
+    endpoint: Endpoint | null;
+    errorMessage?: string;
 }
 
 function isConfiguredEndpointUrl(url: URL): boolean {
@@ -55,45 +24,72 @@ function isConfiguredEndpointUrl(url: URL): boolean {
     }
 }
 
-export class EndpointResolver {
+export class EndpointResolver implements Disposable {
 
     private fileLoader: NotebookFileLoader;
-    private approvedInlineEndpoints = new Set<string>();
+    private approvedInlineEndpointsByNotebook = new Map<string, Set<string>>();
+    private closeSubscription: Disposable;
 
     constructor() {
         this.fileLoader = new NotebookFileLoader();
+        this.closeSubscription = workspace.onDidCloseNotebookDocument((notebook) => {
+            this.approvedInlineEndpointsByNotebook.delete(notebook.uri.toString());
+        });
     }
 
     /**
-     * Returns an Endpoint instance for the given SPARQL query, either from the document or the global connection.
-     * 
-     * @param sparqlQuery - The SPARQL query to get the endpoint for.
-     * @param notebookUri - The URI of the current notebook, used for resolving relative file paths.
-     * @returns An Endpoint instance for the given SPARQL query, or null if no endpoint could be found.
+     * Resolves an Endpoint instance for the given SPARQL query, failing closed when
+     * inline endpoint declarations are invalid, conflicting, or not approved.
      */
-    public async getDocumentOrConnectionClient(sparqlQuery: SparqlQuery, notebookUri?: Uri): Promise<Endpoint | null> {
-
+    public async resolveEndpoint(sparqlQuery: SparqlQuery, notebookUri?: Uri): Promise<EndpointResolutionResult> {
         const documentEndpointSet = sparqlQuery.extractEndpoint();
-        const documentEndpoints = documentEndpointSet.getEndpoints();
 
+        // Fail closed on conflicting inline endpoints: never fall back to global notebookEndpoint
+        if (documentEndpointSet.validationError) {
+            window.showErrorMessage(documentEndpointSet.validationError);
+            return { endpoint: null, errorMessage: documentEndpointSet.validationError };
+        }
+
+        const documentEndpoints = documentEndpointSet.getEndpoints();
         const queryOptions = sparqlQuery.extractQueryOptions();
 
         if (documentEndpoints.length > 0) {
-
             if (documentEndpoints[0].kind === EndpointKind.Http) {
                 const parsedUrl = parseAndValidateInlineHttpUrl(documentEndpoints[0].endpoint);
                 if (!parsedUrl) {
-                    window.showErrorMessage(`Blocked invalid or unsafe inline endpoint URL: ${documentEndpoints[0].endpoint}`);
-                    return null;
+                    const errorMessage = `Blocked invalid or unsafe inline endpoint URL: ${documentEndpoints[0].endpoint}`;
+                    window.showErrorMessage(errorMessage);
+                    return { endpoint: null, errorMessage };
                 }
-                if (!await this.confirmInlineEndpoint(parsedUrl)) {
-                    return null;
+
+                const initialIsLocalOrPrivate = await resolvesToLocalOrPrivateHost(parsedUrl.hostname);
+                if (!await this.confirmInlineEndpoint(parsedUrl, notebookUri, initialIsLocalOrPrivate)) {
+                    return {
+                        endpoint: null,
+                        errorMessage: `Execution cancelled: inline endpoint (${parsedUrl.href}) was not approved.`,
+                    };
                 }
-                return new HttpEndpoint(parsedUrl.href, "", "");
+
+                return {
+                    endpoint: new HttpEndpoint(parsedUrl.href, "", "", false, {
+                        validateRedirect: async (nextUrl: URL, previousUrl: URL): Promise<boolean> => {
+                            const nextIsLocalOrPrivate = await resolvesToLocalOrPrivateHost(nextUrl.hostname);
+                            if (!initialIsLocalOrPrivate && nextIsLocalOrPrivate) {
+                                window.showErrorMessage(
+                                    `Blocked redirect from public inline endpoint to local or private address: ${nextUrl.href}`
+                                );
+                                return false;
+                            }
+                            if (nextUrl.origin !== previousUrl.origin) {
+                                return this.confirmInlineEndpoint(nextUrl, notebookUri, nextIsLocalOrPrivate);
+                            }
+                            return true;
+                        },
+                    }),
+                };
             }
 
             if (documentEndpoints[0].kind === EndpointKind.File) {
-                // file endpoint
                 const oxigraphStore = new FileEndpoint();
 
                 for (const extractFileEndpoint of documentEndpoints) {
@@ -108,23 +104,46 @@ export class EndpointResolver {
                     }
                 }
 
-                return oxigraphStore;
+                return { endpoint: oxigraphStore };
             }
         }
 
-        // its not a document endpoint use notebook endpoint configuration
+        // No inline endpoint declared: use global notebook endpoint configuration
         if (sparqlQuery.isUpdateQuery) {
-            return notebookEndpoint.updateEndpoint;
+            return { endpoint: notebookEndpoint.updateEndpoint };
         }
-        return notebookEndpoint.endpoint;
+        return { endpoint: notebookEndpoint.endpoint };
     }
 
-    private async confirmInlineEndpoint(url: URL): Promise<boolean> {
-        if (this.approvedInlineEndpoints.has(url.href) || isConfiguredEndpointUrl(url)) {
+    /**
+     * Returns an Endpoint instance for the given SPARQL query, either from the document or the global connection.
+     *
+     * @param sparqlQuery - The SPARQL query to get the endpoint for.
+     * @param notebookUri - The URI of the current notebook, used for resolving relative file paths.
+     * @returns An Endpoint instance for the given SPARQL query, or null if no endpoint could be found.
+     */
+    public async getDocumentOrConnectionClient(sparqlQuery: SparqlQuery, notebookUri?: Uri): Promise<Endpoint | null> {
+        const result = await this.resolveEndpoint(sparqlQuery, notebookUri);
+        return result.endpoint;
+    }
+
+    private getNotebookApprovalKey(notebookUri?: Uri): string {
+        return notebookUri ? notebookUri.toString() : '<untitled>';
+    }
+
+    private async confirmInlineEndpoint(
+        url: URL,
+        notebookUri?: Uri,
+        knownLocalOrPrivate?: boolean
+    ): Promise<boolean> {
+        const notebookKey = this.getNotebookApprovalKey(notebookUri);
+        const approvedForNotebook = this.approvedInlineEndpointsByNotebook.get(notebookKey);
+        if (approvedForNotebook?.has(url.href) || isConfiguredEndpointUrl(url)) {
             return true;
         }
 
-        const localWarning = isLocalOrPrivateHost(url.hostname)
+        const isLocalOrPrivate = knownLocalOrPrivate ?? await resolvesToLocalOrPrivateHost(url.hostname);
+        const localWarning = isLocalOrPrivate
             ? ' Warning: this targets a local or private network address.'
             : '';
         const choice = await window.showWarningMessage(
@@ -134,9 +153,19 @@ export class EndpointResolver {
         );
 
         if (choice === 'Allow') {
-            this.approvedInlineEndpoints.add(url.href);
+            let set = this.approvedInlineEndpointsByNotebook.get(notebookKey);
+            if (!set) {
+                set = new Set<string>();
+                this.approvedInlineEndpointsByNotebook.set(notebookKey, set);
+            }
+            set.add(url.href);
             return true;
         }
         return false;
+    }
+
+    public dispose(): void {
+        this.closeSubscription.dispose();
+        this.approvedInlineEndpointsByNotebook.clear();
     }
 }

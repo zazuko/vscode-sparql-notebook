@@ -229,6 +229,13 @@
             "type": "boolean",
             "default": true,
             "description": "Enable SPARQL/SHACL notebook functionality for markdown files. When enabled, you can open markdown files with 'Open With...' and select 'SPARQL Markdown Notebook' to execute SPARQL and SHACL code blocks."
+          },
+          "sparqlbook.requestTimeoutSeconds": {
+            "type": "number",
+            "default": 60,
+            "minimum": 1,
+            "maximum": 3600,
+            "description": "Timeout in seconds for HTTP SPARQL and SHACL endpoint requests."
           }
         }
       }
@@ -238,7 +245,7 @@
     "vscode:prepublish": "npm run typecheck && npm run compile",
     "typecheck": "tsc -b --noEmit && tsc -p src/test/tsconfig.json --noEmit",
     "test": "tsc -p src/test/tsconfig.json && vscode-test",
-    "test:unit": "tsc -p src/test/tsconfig.json && mocha --ui tdd out/test/prefix-tracker.test.js out/test/uri-validation.test.js",
+    "test:unit": "tsc -p src/test/tsconfig.json && mocha --ui tdd out/test/prefix-tracker.test.js out/test/uri-validation.test.js out/test/security-hardening.test.js",
     "test:webview": "cd src/webview/endpoint/endpoint-view && npx ng test --watch=false --browsers=ChromeHeadless",
     "check": "npm run typecheck && npm run lint && npm run test:unit",
     "compile": "npm run clean && npm run esbuild && npm run build:webview",

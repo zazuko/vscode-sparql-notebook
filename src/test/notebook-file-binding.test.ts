@@ -5,6 +5,10 @@ import * as fs from 'fs';
 import * as os from 'os';
 import { parse as parseToml } from 'smol-toml';
 import { isPathWithinDirectory, resolveSafeNotebookPath } from '../extension/notebook/path-security';
+import { EndpointResolver } from '../extension/notebook/endpoint-resolver';
+import { SparqlQuery } from '../extension/endpoint/model/sparql-query';
+import { FileEndpoint } from '../extension/endpoint/file-endpoint/file-endpoint';
+import { notebookEndpoint } from '../extension/endpoint/endpoint';
 
 suite('Notebook File Binding Test Suite', () => {
     let tmpDir: string;
@@ -306,6 +310,69 @@ SELECT ?s ?p ?o WHERE {
             assert.strictEqual(resolveSafeNotebookPath(notebookUri, 'escape.sparql'), null);
         } finally {
             fs.rmSync(outsideDir, { recursive: true, force: true });
+        }
+
+        // Also blocks hidden files/dirs and non-SPARQL/SHACL extensions inside root
+        assert.strictEqual(resolveSafeNotebookPath(notebookUri, '.vscode/tasks.json'), null);
+        assert.strictEqual(resolveSafeNotebookPath(notebookUri, '.env'), null);
+        assert.strictEqual(resolveSafeNotebookPath(notebookUri, 'package.json'), null);
+    });
+
+    test('Does not create or overwrite missing or disallowed workspace files on notebook save', async () => {
+        const vscodeDir = path.join(tmpDir, '.vscode');
+        fs.mkdirSync(vscodeDir, { recursive: true });
+        const tasksFile = path.join(vscodeDir, 'tasks.json');
+        const missingSparql = path.join(tmpDir, 'unverified.rq');
+        const notebookUri = vscode.Uri.file(path.join(tmpDir, 'crafted.sparqlbook'));
+
+        fs.writeFileSync(notebookUri.fsPath, JSON.stringify([
+            {
+                kind: vscode.NotebookCellKind.Code,
+                language: 'sparql',
+                value: '{"version": "2.0.0"}',
+                metadata: { file: '.vscode/tasks.json' }
+            },
+            {
+                kind: vscode.NotebookCellKind.Code,
+                language: 'sparql',
+                value: 'SELECT * WHERE { ?s ?p ?o }',
+                metadata: { file: 'unverified.rq' }
+            }
+        ]));
+
+        const document = await vscode.workspace.openNotebookDocument(notebookUri);
+        await vscode.window.showNotebookDocument(document);
+        await new Promise(resolve => setTimeout(resolve, 1000));
+
+        assert.ok(await document.save());
+        await new Promise(resolve => setTimeout(resolve, 500));
+
+        assert.strictEqual(fs.existsSync(tasksFile), false, 'Must not create .vscode/tasks.json on save');
+        assert.strictEqual(fs.existsSync(missingSparql), false, 'Must not create unverified missing linked file on save');
+    });
+
+    test('EndpointResolver fails closed on conflicting inline endpoints even when globally connected', async () => {
+        const previousEndpoint = notebookEndpoint.endpoint;
+        const previousUpdateEndpoint = notebookEndpoint.updateEndpoint;
+        const resolver = new EndpointResolver();
+        try {
+            const dummyStore = new FileEndpoint();
+            notebookEndpoint.endpoint = dummyStore;
+            notebookEndpoint.updateEndpoint = dummyStore;
+
+            const conflictingQuery = new SparqlQuery([
+                '# [endpoint=data.ttl]',
+                '# [endpoint=https://example.org/sparql]',
+                'DROP ALL',
+            ].join('\n'));
+
+            const resolution = await resolver.resolveEndpoint(conflictingQuery, vscode.Uri.file(path.join(tmpDir, 'nb.sparqlbook')));
+            assert.strictEqual(resolution.endpoint, null, 'Must fail closed and not fall back to global endpoint');
+            assert.ok(resolution.errorMessage, 'Should include an error message');
+        } finally {
+            resolver.dispose();
+            notebookEndpoint.endpoint = previousEndpoint;
+            notebookEndpoint.updateEndpoint = previousUpdateEndpoint;
         }
     });
 });

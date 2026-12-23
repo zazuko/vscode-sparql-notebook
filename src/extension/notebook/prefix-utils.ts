@@ -3,6 +3,34 @@ import { PrefixMap } from "../model/prefix-map";
 const SPARQL_PREFIX_REGEX = /(?:^|\s)PREFIX\s+([^\s:]*)\s*:\s*<([^>\s]+)>/gi;
 const TURTLE_PREFIX_REGEX = /(?:^|\s)@prefix\s+([^\s:]*)\s*:\s*<([^>\s]+)>\s*\./gi;
 
+const FORBIDDEN_PREFIX_KEYS = new Set([
+    "__proto__",
+    "constructor",
+    "prototype",
+    "toString",
+    "valueOf",
+    "hasOwnProperty",
+    "isPrototypeOf",
+    "propertyIsEnumerable",
+    "toLocaleString",
+    "__defineGetter__",
+    "__defineSetter__",
+    "__lookupGetter__",
+    "__lookupSetter__",
+]);
+
+/**
+ * Returns true if `key` is a safe prefix name that cannot pollute or shadow
+ * `Object.prototype` properties. Empty string (`""`) is allowed for the default
+ * SPARQL/Turtle prefix (`PREFIX : <...>`).
+ */
+export function isSafePrefixKey(key: string): boolean {
+    if (typeof key !== "string") {
+        return false;
+    }
+    return !FORBIDDEN_PREFIX_KEYS.has(key);
+}
+
 /**
  * Default prefixes included in newly created SHACL cells when not already
  * declared in the notebook.
@@ -42,14 +70,18 @@ export function extractPrefixesFromText(text: string, languageId: string = "spar
         TURTLE_PREFIX_REGEX.lastIndex = 0;
         let match: RegExpExecArray | null;
         while ((match = TURTLE_PREFIX_REGEX.exec(cleaned)) !== null) {
-            prefixes[match[1]] = match[2];
+            if (isSafePrefixKey(match[1])) {
+                prefixes[match[1]] = match[2];
+            }
         }
     }
 
     SPARQL_PREFIX_REGEX.lastIndex = 0;
     let match: RegExpExecArray | null;
     while ((match = SPARQL_PREFIX_REGEX.exec(cleaned)) !== null) {
-        prefixes[match[1]] = match[2];
+        if (isSafePrefixKey(match[1])) {
+            prefixes[match[1]] = match[2];
+        }
     }
 
     return prefixes;
@@ -62,8 +94,13 @@ export function extractPrefixesFromText(text: string, languageId: string = "spar
 export function mergePrefixMaps(...maps: PrefixMap[]): PrefixMap {
     const merged: PrefixMap = {};
     for (const map of maps) {
+        if (!map || typeof map !== "object") {
+            continue;
+        }
         for (const [prefix, uri] of Object.entries(map)) {
-            merged[prefix] = uri;
+            if (isSafePrefixKey(prefix) && typeof uri === "string") {
+                merged[prefix] = uri;
+            }
         }
     }
     return merged;
@@ -99,9 +136,9 @@ export function getInitialPrefixesForCell(notebookPrefixes: PrefixMap, languageI
         return { ...notebookPrefixes };
     }
 
-    const result: PrefixMap = { ...notebookPrefixes };
+    const result: PrefixMap = mergePrefixMaps(notebookPrefixes);
     for (const [prefix, uri] of Object.entries(DEFAULT_SHACL_PREFIXES)) {
-        if (!(prefix in result)) {
+        if (!Object.prototype.hasOwnProperty.call(result, prefix)) {
             result[prefix] = uri;
         }
     }
@@ -158,7 +195,7 @@ export function ensureDefaultShaclPrefixes(text: string): string {
     const missingLines: string[] = [];
 
     for (const [prefix, uri] of Object.entries(DEFAULT_SHACL_PREFIXES)) {
-        if (!(prefix in existing)) {
+        if (!Object.prototype.hasOwnProperty.call(existing, prefix)) {
             missingLines.push(`@prefix ${prefix}: <${uri}> .`);
         }
     }

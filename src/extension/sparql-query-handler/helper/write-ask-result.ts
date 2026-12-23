@@ -1,12 +1,14 @@
 import { NotebookCellOutput, NotebookCellOutputItem } from "vscode";
 import { writeJson } from "./write-json";
 import { MimeType } from "../../const/enum/mime-type";
+import { parseSparqlAskJson } from "./sparql-json-parser";
 
 export function writeAskResult(resultJson: string): NotebookCellOutput {
+    const parsedResult = parseSparqlAskJson(resultJson);
     const outputItem = new NotebookCellOutput([
-        writeJson(resultJson),
+        writeJson(JSON.stringify(parsedResult, null, 4)),
         NotebookCellOutputItem.json(
-            JSON.parse(resultJson),
+            parsedResult,
             MimeType.sparqlResultsJson
         ),
     ]);

@@ -24,19 +24,17 @@ export class LiteralComponent {
 
   readonly literal = computed(() => {
     const t = this.term();
-    if (!t || !t.value) {
+    if (!t || (t.type !== 'literal' && t.type !== 'typed-literal') || typeof t.value !== 'string') {
       return null;
     }
-    if (t.type !== 'literal' && t.type !== 'typed-literal') {
-      throw new Error('Term is not a literal');
-    }
-    const datatype = t.datatype
+    const datatype = typeof t.datatype === 'string' && t.datatype
       ? t.datatype.replace('http://www.w3.org/2001/XMLSchema#', 'xsd:')
       : '';
+    const languageTag = typeof t['xml:lang'] === 'string' ? t['xml:lang'] : '';
     return {
       datatype,
       value: t.value,
-      languageTag: t['xml:lang'] ?? '',
+      languageTag,
     };
   });
 }

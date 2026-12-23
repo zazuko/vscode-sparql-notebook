@@ -1,8 +1,14 @@
 import * as vscode from "vscode";
 import * as path from 'path';
 import { resolveSafeNotebookPath } from "../../notebook/path-security";
+import { linkedFileRegistry } from "../../notebook/linked-file-registry";
 
 export async function linkCellToFile(cell: vscode.NotebookCell) {
+    if (!vscode.workspace.isTrusted) {
+        vscode.window.showErrorMessage('Linking notebook cells to files is disabled in untrusted workspaces.');
+        return;
+    }
+
     const activeNotebook = cell.notebook;
 
     const isSHACL = cell.document.languageId === 'shacl';
@@ -45,12 +51,10 @@ async function selectExistingFile(cell: vscode.NotebookCell, _activeNotebook: vs
     const saveLabel = isSPARQL ? 'Save Query' : isSHACL ? 'Save SHACL Shape' : '';
     const filters: Record<string, string[]> = {};
     if (isSHACL) {
-        filters['SHACL Shapes'] = ['ttl'];
-        filters['All Files'] = ['*']
+        filters['SHACL Shapes'] = ['ttl', 'shacl'];
     }
     if (isSPARQL) {
         filters['SPARQL Query'] = ['rq', 'sparql'];
-        filters['All Files'] = ['*']
     }
     const options = {
         canSelectFiles: true,
@@ -73,7 +77,9 @@ async function selectExistingFile(cell: vscode.NotebookCell, _activeNotebook: vs
             const relativeFilePath = path.relative(notebookDirPath, filePath).replace(/\\/g, '/');
             const resolvedFilePath = resolveSafeNotebookPath(activeNotebook.uri, relativeFilePath);
             if (!resolvedFilePath) {
-                vscode.window.showErrorMessage(`Blocked linking file outside workspace/notebook directory: ${filePath}`);
+                vscode.window.showErrorMessage(
+                    `Blocked linking file (must be a non-hidden .rq/.sparql/.ttl/.shacl file within the workspace): ${filePath}`
+                );
                 return;
             }
             const safeRelativePath = path.relative(notebookDirPath, resolvedFilePath).replace(/\\/g, '/');
@@ -92,7 +98,10 @@ async function selectExistingFile(cell: vscode.NotebookCell, _activeNotebook: vs
             const notebookEdit = vscode.NotebookEdit.replaceCells(new vscode.NotebookRange(cell.index, cell.index + 1), [newCell]);
             const edit = new vscode.WorkspaceEdit();
             edit.set(activeNotebook.uri, [notebookEdit]);
-            vscode.workspace.applyEdit(edit);
+            const applied = await vscode.workspace.applyEdit(edit);
+            if (applied) {
+                linkedFileRegistry.authorize(activeNotebook.uri.toString(), resolvedFilePath);
+            }
         } catch (error) {
             // Handle file read error
             vscode.window.showErrorMessage(`Error reading file ${filePath}: ${error}`);
@@ -115,12 +124,10 @@ async function createNewFile(cell: vscode.NotebookCell, activeNotebook: vscode.N
     const saveLabel = isSPARQL ? 'Create Query' : isSHACL ? 'Create SHACL Shape' : '';
     const filters: Record<string, string[]> = {};
     if (isSHACL) {
-        filters['SHACL Shapes'] = ['ttl'];
-        filters['All Files'] = ['*']
+        filters['SHACL Shapes'] = ['ttl', 'shacl'];
     }
     if (isSPARQL) {
         filters['SPARQL Query'] = ['rq', 'sparql'];
-        filters['All Files'] = ['*']
     }
     const newFileUri = await vscode.window.showSaveDialog({
         defaultUri: defaultUri,
@@ -139,7 +146,9 @@ async function createNewFile(cell: vscode.NotebookCell, activeNotebook: vscode.N
         const relativeCellContentFilePath = path.relative(notebookDirPath, newFileUri.fsPath).replace(/\\/g, '/');
         const resolvedFilePath = resolveSafeNotebookPath(activeNotebook.uri, relativeCellContentFilePath);
         if (!resolvedFilePath) {
-            vscode.window.showErrorMessage(`Blocked creating linked file outside workspace/notebook directory: ${newFileUri.fsPath}`);
+            vscode.window.showErrorMessage(
+                `Blocked creating linked file (must be a non-hidden .rq/.sparql/.ttl/.shacl file within the workspace): ${newFileUri.fsPath}`
+            );
             return;
         }
         const safeRelativePath = path.relative(notebookDirPath, resolvedFilePath).replace(/\\/g, '/');
@@ -156,7 +165,10 @@ async function createNewFile(cell: vscode.NotebookCell, activeNotebook: vscode.N
         const notebookEdit = vscode.NotebookEdit.replaceCells(new vscode.NotebookRange(cell.index, cell.index + 1), [newCell]);
         const edit = new vscode.WorkspaceEdit();
         edit.set(activeNotebook.uri, [notebookEdit]);
-        vscode.workspace.applyEdit(edit);
+        const applied = await vscode.workspace.applyEdit(edit);
+        if (applied) {
+            linkedFileRegistry.authorize(activeNotebook.uri.toString(), resolvedFilePath);
+        }
 
     } catch (error) {
         vscode.window.showErrorMessage(`Error creating file ${newFileUri.fsPath}: ${error}`);

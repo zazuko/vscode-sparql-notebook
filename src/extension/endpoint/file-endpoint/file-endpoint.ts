@@ -12,6 +12,23 @@ import { Readable } from 'stream';
 
 import { rdfEnvironment, prefixList } from '../../rdf/rdf-environment';
 
+export const DEFAULT_MAX_RDF_FILE_BYTES = 100 * 1024 * 1024; // 100 MiB
+
+async function readRdfFileWithSizeLimit(
+    filePath: string,
+    maxBytes: number = DEFAULT_MAX_RDF_FILE_BYTES
+): Promise<string> {
+    const stats = await fs.promises.stat(filePath);
+    if (!stats.isFile()) {
+        throw new Error(`Path is not a regular file: ${filePath}`);
+    }
+    if (stats.size > maxBytes) {
+        const limitMb = Math.round(maxBytes / (1024 * 1024));
+        throw new Error(`RDF file exceeds maximum supported size of ${limitMb} MB.`);
+    }
+    return fs.promises.readFile(filePath, 'utf-8');
+}
+
 /**
  * Represents an HTTP SPARQL endpoint.
  */
@@ -68,7 +85,7 @@ export class FileEndpoint extends Endpoint {
         }
 
         try {
-            const fileContent = await fs.promises.readFile(rdfFile.fsPath, 'utf-8');
+            const fileContent = await readRdfFileWithSizeLimit(rdfFile.fsPath);
             this.#store.load(fileContent, mimeType, rdfFile);
             return true;
         } catch (e: unknown) {
@@ -168,8 +185,8 @@ export class FileEndpoint extends Endpoint {
             if (!mimeType) {
                 return Promise.reject(new Error("SHACL validation failed: File format not supported"));
             }
-            // Read file content
-            const fileContent = await fs.promises.readFile(fileUri.fsPath, 'utf-8');
+            // Read file content with size guard
+            const fileContent = await readRdfFileWithSizeLimit(fileUri.fsPath);
 
             const dataStream = rdfEnvironment.formats.parsers.import(mimeType, Readable.from([fileContent]));
             if (!dataStream) {

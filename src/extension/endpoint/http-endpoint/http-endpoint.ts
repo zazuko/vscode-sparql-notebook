@@ -1,8 +1,34 @@
-import { NotebookCellExecution } from 'vscode';
+import { Disposable, NotebookCellExecution, workspace } from 'vscode';
 import { getAcceptHeader, getContentTypeHeader } from '../sparql-utils';
 import { Endpoint, SimpleHttpResponse } from '../endpoint';
 import { SparqlQuery } from '../model/sparql-query';
 import { MimeType } from '../../const/enum/mime-type';
+import {
+  DEFAULT_MAX_RESPONSE_BYTES,
+  DEFAULT_REQUEST_TIMEOUT_SECONDS,
+  fetchWithSafeRedirects,
+  normalizeRequestTimeoutMs,
+  readResponseTextWithLimit,
+} from '../../notebook/endpoint-url-security';
+
+export interface HttpEndpointOptions {
+  validateRedirect?: (nextUrl: URL, previousUrl: URL) => Promise<boolean> | boolean;
+  timeoutMs?: number;
+  maxResponseBytes?: number;
+}
+
+function redactUrlForLog(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.username || parsed.password) {
+      parsed.username = '[REDACTED]';
+      parsed.password = '[REDACTED]';
+    }
+    return parsed.href;
+  } catch {
+    return '[INVALID URL]';
+  }
+}
 
 function redactHeaders(headers: Record<string, string>): Record<string, string> {
   const sanitized: Record<string, string> = {};
@@ -19,6 +45,9 @@ export class HttpEndpoint extends Endpoint {
   #url: string;
   #user: string;
   #password: string;
+  #validateRedirect?: (nextUrl: URL, previousUrl: URL) => Promise<boolean> | boolean;
+  #timeoutMsOverride?: number;
+  #maxResponseBytes: number;
   readonly isQLeverEndpoint: boolean;
 
   /**
@@ -26,17 +55,95 @@ export class HttpEndpoint extends Endpoint {
    * @param endpointUrl - The URL of the SPARQL endpoint.
    * @param user - The username for authentication.
    * @param password - The password for authentication.
+   * @param isQLever - Whether the endpoint is a QLever store.
+   * @param options - Optional redirect validation, timeout, and response size settings.
    */
-  constructor(endpointUrl: string, user: string, password: string, isQLever: boolean = false) {
+  constructor(
+    endpointUrl: string,
+    user: string,
+    password: string,
+    isQLever: boolean = false,
+    options?: HttpEndpointOptions
+  ) {
     super();
     this.#url = endpointUrl;
     this.#user = user;
     this.#password = password;
     this.isQLeverEndpoint = isQLever;
+    this.#validateRedirect = options?.validateRedirect;
+    this.#timeoutMsOverride = options?.timeoutMs;
+    this.#maxResponseBytes = options?.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES;
   }
 
   get url(): string {
     return this.#url;
+  }
+
+  #getRequestTimeoutMs(): number {
+    if (this.#timeoutMsOverride !== undefined) {
+      return this.#timeoutMsOverride;
+    }
+    const configuredSeconds = workspace
+      .getConfiguration('sparqlbook')
+      .get<number>('requestTimeoutSeconds', DEFAULT_REQUEST_TIMEOUT_SECONDS);
+    return normalizeRequestTimeoutMs(configuredSeconds);
+  }
+
+  async #executeBoundedPost(
+    headers: Record<string, string>,
+    body: string,
+    execution?: NotebookCellExecution
+  ): Promise<{ response: Response; data: string }> {
+    const abortController = new AbortController();
+    const timeoutMs = this.#getRequestTimeoutMs();
+    let timedOut = false;
+    let cancelled = false;
+    let cancelSubscription: Disposable | undefined;
+
+    if (execution) {
+      cancelSubscription = execution.token.onCancellationRequested(() => {
+        console.warn('Request cancelled');
+        cancelled = true;
+        abortController.abort();
+      });
+    }
+
+    const timeoutHandle = setTimeout(() => {
+      timedOut = true;
+      abortController.abort();
+    }, timeoutMs);
+
+    try {
+      const response = await fetchWithSafeRedirects(
+        this.#url,
+        {
+          method: 'POST',
+          headers,
+          body,
+          signal: abortController.signal,
+        },
+        {
+          validateRedirect: this.#validateRedirect,
+        }
+      );
+
+      const data = await readResponseTextWithLimit(response, this.#maxResponseBytes);
+      return { response, data };
+    } catch (err: unknown) {
+      if (timedOut) {
+        const timeoutSeconds = Math.max(1, Math.round(timeoutMs / 1000));
+        throw new Error(
+          `Request timed out after ${timeoutSeconds} seconds (adjust "sparqlbook.requestTimeoutSeconds" if needed).`
+        );
+      }
+      if (cancelled || (err instanceof Error && err.name === 'AbortError')) {
+        throw new Error('Request was aborted');
+      }
+      throw err;
+    } finally {
+      clearTimeout(timeoutHandle);
+      cancelSubscription?.dispose();
+    }
   }
 
   /**
@@ -45,7 +152,6 @@ export class HttpEndpoint extends Endpoint {
    * @param execution - The execution object.
    */
   public async query(sparqlQuery: SparqlQuery, execution?: NotebookCellExecution): Promise<SimpleHttpResponse> {
-    const abortController = new AbortController();
     const queryKind = sparqlQuery.kind;
     const contentType = getContentTypeHeader(queryKind);
     const acceptContentType = getAcceptHeader(queryKind);
@@ -67,40 +173,19 @@ export class HttpEndpoint extends Endpoint {
     // set the useragent header to vscode extension
     headers['User-Agent'] = 'Mozilla/5.0 (compatible; vscode-sparql-notebook)';
 
-    if (execution) {
-      execution.token.onCancellationRequested(() => {
-        console.warn('Request cancelled');
-        abortController.abort();
-      });
-    }
+    console.log('Executing SPARQL query (fetch):', { url: redactUrlForLog(this.#url), headers: redactHeaders(headers) });
 
-    console.log('Executing SPARQL query (fetch):', { url: this.#url, headers: redactHeaders(headers) });
-
-    let response: Response;
-    try {
-      response = await fetch(this.#url, {
-        method: 'POST',
-        headers,
-        body: sparqlQuery.queryString,
-        signal: abortController.signal,
-      });
-    } catch (err: unknown) {
-      if (err instanceof Error && err.name === 'AbortError') {
-        throw new Error('Request was aborted');
-      }
-      throw err;
-    }
+    const { response, data } = await this.#executeBoundedPost(headers, sparqlQuery.queryString, execution);
 
     const mimeTypeStr = response.headers.get('content-type') || '';
-
-
-
     console.log('SPARQL query response:', response.status, response.statusText, mimeTypeStr);
-    const data = await response.text();
 
     if (this.isQLeverEndpoint && sparqlQuery.isUpdateQuery && response.status === 200) {
-
-      JSON.parse(data);
+      try {
+        JSON.parse(data);
+      } catch {
+        throw new Error('Invalid JSON response from QLever update endpoint.');
+      }
       const httpResponse: SimpleHttpResponse = {
         headers: { "content-type": MimeType.plainText },
         data: 'experimental',
@@ -108,7 +193,6 @@ export class HttpEndpoint extends Endpoint {
         statusText: response.statusText
       };
       return httpResponse;
-
     }
 
     const httpResponse: SimpleHttpResponse = {
@@ -126,8 +210,6 @@ export class HttpEndpoint extends Endpoint {
    * @param execution - The execution object.
    */
   public async validate(shaclGraphAsTurtle: string, execution?: NotebookCellExecution): Promise<SimpleHttpResponse> {
-    const abortController = new AbortController();
-
     const headers: Record<string, string> = {
       'Content-Type': 'text/turtle',
       Accept: 'text/turtle',
@@ -141,33 +223,12 @@ export class HttpEndpoint extends Endpoint {
 
     headers['User-Agent'] = 'Mozilla/5.0 (compatible; vscode-sparql-notebook)';
 
-    if (execution) {
-      execution.token.onCancellationRequested(() => {
-        console.warn('Request cancelled');
-        abortController.abort();
-      });
-    }
+    console.log('Executing SHACL validation (fetch):', { url: redactUrlForLog(this.#url), headers: redactHeaders(headers) });
 
-    console.log('Executing SHACL validation (fetch):', { url: this.#url, headers: redactHeaders(headers) });
-
-    let response: Response;
-    try {
-      response = await fetch(this.#url, {
-        method: 'POST',
-        headers,
-        body: shaclGraphAsTurtle,
-        signal: abortController.signal,
-      });
-    } catch (err: unknown) {
-      if (err instanceof Error && err.name === 'AbortError') {
-        throw new Error('Request was aborted');
-      }
-      throw err;
-    }
+    const { response, data } = await this.#executeBoundedPost(headers, shaclGraphAsTurtle, execution);
 
     const mimeTypeStr = response.headers.get('content-type') || '';
     console.log('SHACL validation response:', response.status, response.statusText, mimeTypeStr);
-    const data = await response.text();
 
     const httpResponse: SimpleHttpResponse = {
       headers: { "content-type": mimeTypeStr.split(';')[0] },

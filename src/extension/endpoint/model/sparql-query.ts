@@ -68,12 +68,15 @@ export class SparqlQuery {
             const endpointExp = /\[endpoint=(.*)\]/gm;
             const match = endpointExp.exec(comment);
             if (match) {
-                matchedEndpointStringSet.add(match[1]);
+                const rawEndpoint = match[1].trim();
+                if (rawEndpoint) {
+                    matchedEndpointStringSet.add(rawEndpoint);
+                }
             }
         });
 
         const endpoints: ExtractedEndpoint[] = [...matchedEndpointStringSet].flatMap(endpoint => {
-            const kind = endpoint.startsWith("http://") || endpoint.startsWith('https://') ? EndpointKind.Http : EndpointKind.File;
+            const kind = /^https?:\/\//i.test(endpoint) ? EndpointKind.Http : EndpointKind.File;
             return [{ kind, endpoint }];
         });
         return new EndpointSet(endpoints);

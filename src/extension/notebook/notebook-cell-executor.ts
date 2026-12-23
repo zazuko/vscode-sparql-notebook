@@ -47,33 +47,35 @@ export class NotebookCellExecutor {
 
         const sparqlQuery = sparqlCell.sparqlQuery;
         const notebookUri = nbCell.notebook.uri;
-        const sparqlEndpoint = await this.endpointResolver.getDocumentOrConnectionClient(sparqlQuery, notebookUri);
+        const resolution = await this.endpointResolver.resolveEndpoint(sparqlQuery, notebookUri);
 
-        if (sparqlEndpoint === null) {
-            this.errorRenderer.showConnectionErrorMessage(sparqlQuery, execution);
+        if (resolution.endpoint === null) {
+            if (resolution.errorMessage) {
+                execution.replaceOutput([writeError(resolution.errorMessage)]);
+            } else {
+                this.errorRenderer.showConnectionErrorMessage(sparqlQuery, execution);
+            }
             execution.end(false, Date.now());
             return;
         }
 
+        const sparqlEndpoint = resolution.endpoint;
+
         let queryResult;
 
-        if (languageId === "shacl") {
-            // SHACL validation - use the raw text and call validate()
-            const shaclText = nbCell.document.getText();
-            queryResult = await sparqlEndpoint.validate(shaclText, execution).catch(
-                (error) => {
-                    this.errorRenderer.showNetworkErrorMessage(error, execution);
-                    execution.end(false, Date.now());
-                    return undefined;
-                });
-        } else {
-            // SPARQL query - use the SparqlQuery object
-            queryResult = await sparqlEndpoint.query(sparqlQuery, execution).catch(
-                (error) => {
-                    this.errorRenderer.showNetworkErrorMessage(error, execution);
-                    execution.end(false, Date.now());
-                    return undefined;
-                });
+        try {
+            if (languageId === "shacl") {
+                // SHACL validation - use the raw text and call validate()
+                const shaclText = nbCell.document.getText();
+                queryResult = await sparqlEndpoint.validate(shaclText, execution);
+            } else {
+                // SPARQL query - use the SparqlQuery object
+                queryResult = await sparqlEndpoint.query(sparqlQuery, execution);
+            }
+        } catch (error) {
+            this.errorRenderer.showNetworkErrorMessage(error, execution);
+            execution.end(false, Date.now());
+            return;
         }
 
         if (!queryResult) {
@@ -92,7 +94,6 @@ export class NotebookCellExecutor {
 
         if (queryResult.status !== HttpSuccessStatus.OK && queryResult.status !== HttpSuccessStatus.NoContent) {
             this.errorRenderer.showHttpErrorMessage(queryResult, queryResult.statusText || 'Error', sparqlEndpoint, execution);
-            writeError(`SPARQL query failed: ${queryResult.status ?? ''} ${queryResult.statusText ?? ''} ${queryResult.data ?? ''}`);
             execution.end(false, Date.now());
             return;
         }
@@ -101,7 +102,17 @@ export class NotebookCellExecutor {
         const handler = languageId === "shacl"
             ? new ShaclQueryHandler()
             : this.#getHandlerForType(sparqlQuery.kind);
-        handler.handle(queryResult, sparqlCell, execution);
+        try {
+            handler.handle(queryResult, sparqlCell, execution);
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : String(error);
+            execution.replaceOutput([writeError(`Failed to render query result: ${message}`)]);
+            execution.end(false, Date.now());
+        }
+    }
+
+    dispose(): void {
+        this.endpointResolver.dispose();
     }
 
     #getHandlerForType(type: string): SparqlQueryHandler {

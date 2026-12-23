@@ -28,7 +28,14 @@ export class ConnectionSourceStatusBarItem extends NotebookCellStatusBarItem {
     constructor(cell: SparqlNotebookCell, alignment: NotebookCellStatusBarAlignment) {
         super('', alignment);
         const sparqlQuery = cell.sparqlQuery;
-        const endpointsFromCell = sparqlQuery.extractEndpoint().getEndpoints();
+        const endpointSet = sparqlQuery.extractEndpoint();
+        if (endpointSet.validationError) {
+            this.text = `$(warning) Conflicting Inline Endpoints`;
+            this.tooltip = endpointSet.validationError;
+            return;
+        }
+
+        const endpointsFromCell = endpointSet.getEndpoints();
         if (endpointsFromCell.length > 0) {
             if (endpointsFromCell[0].kind === EndpointKind.Http) {
                 this.#endpointSource = EndpointSource.cell;

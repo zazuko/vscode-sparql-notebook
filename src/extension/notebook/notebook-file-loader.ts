@@ -2,7 +2,7 @@
 import { RelativePattern, Uri, window, workspace } from 'vscode';
 import * as path from 'path';
 import { FileEndpoint } from '../endpoint/file-endpoint/file-endpoint';
-import { getAllowedNotebookRoot, isPathWithinDirectory } from './path-security';
+import { getAllowedNotebookRoot, hasHiddenPathSegment, isPathWithinDirectory } from './path-security';
 
 export class NotebookFileLoader {
 
@@ -24,8 +24,8 @@ export class NotebookFileLoader {
         const allowedRoot = getAllowedNotebookRoot(notebookUri);
         const normalizedPattern = path.resolve(notebookDirectory, normalizedInput);
 
-        if (!isPathWithinDirectory(allowedRoot, normalizedPattern)) {
-            window.showErrorMessage(`Blocked loading file outside workspace/notebook directory: ${filePathPattern}`);
+        if (!isPathWithinDirectory(allowedRoot, normalizedPattern) || hasHiddenPathSegment(allowedRoot, normalizedPattern)) {
+            window.showErrorMessage(`Blocked loading file outside workspace/notebook directory or inside hidden folder: ${filePathPattern}`);
             return;
         }
 
@@ -35,7 +35,9 @@ export class NotebookFileLoader {
         const relativePattern = new RelativePattern(directory, fileName);
         const files = await workspace.findFiles(relativePattern);
 
-        const safeFiles = files.filter(uri => isPathWithinDirectory(allowedRoot, uri.fsPath));
+        const safeFiles = files.filter(
+            uri => isPathWithinDirectory(allowedRoot, uri.fsPath) && !hasHiddenPathSegment(allowedRoot, uri.fsPath)
+        );
         fileUri.push(...safeFiles);
         if (safeFiles.length === 0) {
             window.showErrorMessage(`No files found for pattern ${filePathPattern}`);

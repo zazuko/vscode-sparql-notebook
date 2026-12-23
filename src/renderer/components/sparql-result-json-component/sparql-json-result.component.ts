@@ -1,5 +1,6 @@
 import { Component, ViewEncapsulation, computed, input, linkedSignal } from '@angular/core';
-import { SparqlResultJson } from '../../model/sparql-result-json.model';
+import { SparqlResultJson, Term } from '../../model/sparql-result-json.model';
+import { getBindingTerm, getSafeResultBindings, getSafeResultVars } from '../../renderer-utils';
 import { LiteralComponent } from '../literal-component/literal.component';
 import { UriComponent } from '../uri-component/uri.component';
 import { BNodeComponent } from '../bnode-component/bnode.component';
@@ -16,7 +17,7 @@ const ROW_BATCH_SIZE = 100;
     <table class="sparql-notebook">
       <thead>
         <tr class="sparql-notebook">
-          @for (heading of sparqlResult().head.vars; track $index) {
+          @for (heading of vars(); track $index) {
             <th class="sparql-notebook">{{ heading }}</th>
           }
         </tr>
@@ -24,18 +25,20 @@ const ROW_BATCH_SIZE = 100;
       <tbody>
         @for (result of displayedBindings(); track $index) {
           <tr class="sparql-notebook">
-            @for (heading of sparqlResult().head.vars; track $index) {
+            @for (heading of vars(); track $index) {
               <td class="sparql-notebook">
-                @if (result[heading] === undefined) {
+                @if (getTerm(result, heading); as term) {
+                  @if (term.type === 'literal' || term.type === 'typed-literal') {
+                    <app-literal-component [term]="term" />
+                  } @else if (term.type === 'uri') {
+                    <app-uri-component [term]="term" />
+                  } @else if (term.type === 'bnode') {
+                    <app-bnode-component [term]="term" />
+                  } @else if (term.type === 'triple') {
+                    <app-triple-component [term]="term" />
+                  }
+                } @else {
                   <div></div>
-                } @else if (result[heading].type === 'literal' || result[heading].type === 'typed-literal') {
-                  <app-literal-component [term]="result[heading]" />
-                } @else if (result[heading].type === 'uri') {
-                  <app-uri-component [term]="result[heading]" />
-                } @else if (result[heading].type === 'bnode') {
-                  <app-bnode-component [term]="result[heading]" />
-                } @else if (result[heading].type === 'triple') {
-                  <app-triple-component [term]="result[heading]" />
                 }
               </td>
             }
@@ -66,10 +69,16 @@ export class SparqlJsonResultComponent {
     return ROW_BATCH_SIZE;
   });
 
-  readonly totalRows = computed(() => this.sparqlResult().results?.bindings?.length ?? 0);
-  readonly displayedBindings = computed(() => (this.sparqlResult().results?.bindings ?? []).slice(0, this.displayLimit()));
+  readonly vars = computed(() => getSafeResultVars(this.sparqlResult()));
+  readonly allBindings = computed(() => getSafeResultBindings(this.sparqlResult()));
+  readonly totalRows = computed(() => this.allBindings().length);
+  readonly displayedBindings = computed(() => this.allBindings().slice(0, this.displayLimit()));
   readonly remainingRows = computed(() => Math.max(0, this.totalRows() - this.displayedBindings().length));
   readonly nextBatchSize = computed(() => Math.min(ROW_BATCH_SIZE, this.remainingRows()));
+
+  getTerm(row: Record<string, Term>, heading: string): Term | undefined {
+    return getBindingTerm(row, heading);
+  }
 
   showMore(): void {
     this.displayLimit.update((limit) => limit + ROW_BATCH_SIZE);

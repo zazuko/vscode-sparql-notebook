@@ -52,6 +52,7 @@ export class SparqlNotebookController {
   }
 
   dispose() {
+    this.#executor.dispose();
     this.#controller.dispose();
   }
 }

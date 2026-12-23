@@ -1,6 +1,7 @@
-import { Component, ViewEncapsulation, computed, input } from '@angular/core';
+import { Component, ViewEncapsulation, computed, inject, input } from '@angular/core';
 import { Term } from '../../model/sparql-result-json.model';
-import { shrinkBnode } from './shrink-bnode';
+import { BNodeShrinker } from './shrink-bnode';
+import { BNODE_SHRINKER_TOKEN } from '../../renderer-tokens';
 
 @Component({
   selector: 'app-bnode-component',
@@ -13,18 +14,16 @@ import { shrinkBnode } from './shrink-bnode';
   `,
 })
 export class BNodeComponent {
+  readonly #shrinker = inject(BNODE_SHRINKER_TOKEN, { optional: true }) ?? new BNodeShrinker();
   readonly term = input.required<Term>();
 
   readonly blankNode = computed(() => {
     const t = this.term();
-    if (!t || !t.value) {
+    if (!t || t.type !== 'bnode' || typeof t.value !== 'string' || !t.value) {
       return null;
     }
-    if (t.type !== 'bnode') {
-      throw new Error('Term is not a blank node');
-    }
     return {
-      value: shrinkBnode(t.value),
+      value: this.#shrinker.shrink(t.value),
     };
   });
 }

@@ -2,36 +2,58 @@ import { shrink } from "@zazuko/prefixes";
 import { PrefixMap } from "../../model/prefix-map";
 import { NotebookCellOutputItem } from "vscode";
 import { MimeType } from "../../const/enum/mime-type";
+import { ParsedSparqlSelectResult, parseSparqlSelectJson } from "./sparql-json-parser";
 
 /**
- * Transforms a SPARQL query result JSON string into a simplified JSON array of objects,
- * where each object represents a result row with variable names as keys and their values.
- * The output is formatted for compatibility with the Data Table Renderers Extension by Random Fractals Inc.
+ * Transforms a SPARQL query result (either a raw JSON string or an already-parsed
+ * result object) into a simplified JSON array of objects for Data Table Renderers.
  *
- * @param resultJsonString - The raw SPARQL query result in JSON format.
+ * @param resultJsonInput - Raw SPARQL JSON string or already-parsed SPARQL result object.
  * @param prefixMap - Optional. A mapping of prefixes used to shorten URIs in the result.
  * @returns A NotebookCellOutputItem containing the DataTable-compatible JSON string.
  */
-export function writeDataTableRendererCompatibleJson(resultJsonString: string, prefixMap: PrefixMap = {}) {
-    const resultJson = JSON.parse(resultJsonString);
-    const dtJonBindings: Record<string, { value: string; type: string }>[] = resultJson.results.bindings;
+export function writeDataTableRendererCompatibleJson(
+    resultJsonInput: string | ParsedSparqlSelectResult,
+    prefixMap: PrefixMap = {}
+) {
+    const resultJson =
+        typeof resultJsonInput === "string"
+            ? parseSparqlSelectJson(resultJsonInput)
+            : resultJsonInput;
 
-    const dtJson = dtJonBindings.map(item => {
-        const dtMap = Object.keys(item).reduce((prev, key) => {
-            const fieldTypeValue = item[key];
-            let fieldValue = fieldTypeValue.value;
+    const rawBindings = Array.isArray(resultJson.results?.bindings)
+        ? resultJson.results.bindings
+        : [];
 
-            if (fieldTypeValue.type === "uri") {
-                const prefixedValue = shrink(fieldValue, prefixMap);
-                fieldValue = prefixedValue.length > 0 ? prefixedValue : fieldValue;
-            }
+    const dtJson = rawBindings
+        .filter((item): item is Record<string, unknown> => item !== null && typeof item === "object" && !Array.isArray(item))
+        .map(item => {
+            const dtMap = Object.keys(item).reduce((prev, key) => {
+                const rawField = item[key];
+                if (!rawField || typeof rawField !== "object" || Array.isArray(rawField)) {
+                    return prev;
+                }
+                const fieldTypeValue = rawField as { value?: unknown; type?: unknown };
+                if (typeof fieldTypeValue.value !== "string") {
+                    return prev;
+                }
+                let fieldValue = fieldTypeValue.value;
 
-            prev.set(key, fieldValue);
-            return prev;
-        }, new Map());
+                if (fieldTypeValue.type === "uri") {
+                    try {
+                        const prefixedValue = shrink(fieldValue, prefixMap);
+                        fieldValue = prefixedValue.length > 0 ? prefixedValue : fieldValue;
+                    } catch {
+                        // Fall back to full IRI if shrinking fails
+                    }
+                }
 
-        return Object.fromEntries(dtMap.entries());
-    });
+                prev.set(key, fieldValue);
+                return prev;
+            }, new Map<string, string>());
+
+            return Object.fromEntries(dtMap.entries());
+        });
 
     const jsonStringified = JSON.stringify(dtJson, null, "   ");
     return NotebookCellOutputItem.text(jsonStringified, MimeType.json);

@@ -60,6 +60,7 @@ export class MarkdownNotebookController {
     }
 
     dispose() {
+        this.#executor.dispose();
         this.#controller.dispose();
     }
 }

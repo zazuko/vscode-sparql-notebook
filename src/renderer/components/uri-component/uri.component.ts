@@ -1,6 +1,7 @@
-import { Component, ViewEncapsulation, computed, input, signal } from '@angular/core';
+import { Component, ViewEncapsulation, computed, inject, input, signal } from '@angular/core';
 import { Term } from '../../model/sparql-result-json.model';
 import { prefix } from '../../prefix.class';
+import { PREFIXES_TOKEN } from '../../renderer-tokens';
 import { isSafeUri } from '../../uri-utils';
 
 @Component({
@@ -11,7 +12,7 @@ import { isSafeUri } from '../../uri-utils';
     <div class="uri-component" style="display: flex; flex-direction: row;">
       @if (uri(); as u) {
         @if (u.isSafe) {
-          <a class="sparql-notebook" [href]="u.href">{{ (u.isPrefixed ? '' : '<') + u.value + (u.isPrefixed ? '' : '>') }}</a>
+          <a class="sparql-notebook" [href]="u.href" rel="noopener noreferrer">{{ (u.isPrefixed ? '' : '<') + u.value + (u.isPrefixed ? '' : '>') }}</a>
         } @else {
           <span class="sparql-notebook" [title]="'Blocked unsafe URI scheme: ' + u.href">{{ (u.isPrefixed ? '' : '<') + u.value + (u.isPrefixed ? '' : '>') }}</span>
         }
@@ -25,19 +26,17 @@ import { isSafeUri } from '../../uri-utils';
   `,
 })
 export class UriComponent {
+  readonly #prefixes = inject(PREFIXES_TOKEN, { optional: true }) ?? prefix;
   readonly term = input.required<Term>();
   readonly isLinkClicked = signal(false);
 
   readonly uri = computed(() => {
     const t = this.term();
-    if (!t || !t.value) {
+    if (!t || t.type !== 'uri' || typeof t.value !== 'string' || !t.value) {
       return null;
     }
-    if (t.type !== 'uri') {
-      throw new Error('Term is not an uri');
-    }
     const href = t.value;
-    const prefixedValue = prefix.shrink(t.value);
+    const prefixedValue = this.#prefixes.shrink(t.value);
     const value = prefixedValue.length > 0 ? prefixedValue : t.value;
     return {
       value,
