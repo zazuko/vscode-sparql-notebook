@@ -34,6 +34,18 @@ import {
     redactUrlCredentials,
     sanitizeConnectionUpdatePayload,
 } from '../extension/connection/connection-security';
+import {
+    getSafeBacktickFence,
+    parseMarkdownSections,
+    wrapInFencedCodeBlock,
+} from '../extension/notebook/markdown-fence';
+import {
+    getAcceptHeader,
+    getContentTypeHeader,
+    getSPARQLQueryKind,
+} from '../extension/endpoint/sparql-utils';
+import { SPARQLQueryKind, isUpdateQueryKind } from '../extension/const/enum/sparql-query-kind';
+import { MimeType } from '../extension/const/enum/mime-type';
 import { SparqlQuery } from '../extension/endpoint/model/sparql-query';
 import { EndpointKind } from '../extension/endpoint/const/endpoint-kind';
 import {
@@ -720,6 +732,99 @@ suite('Security Hardening Unit Test Suite', () => {
                 'https://example.org/sparql'
             );
             assert.strictEqual(redactUrlCredentials('not a url'), '[INVALID URL]');
+        });
+    });
+
+    suite('M-2: Dynamic Markdown Fence Escaping & Round-Trip Safety', () => {
+        test('getSafeBacktickFence and wrapInFencedCodeBlock expand fences past embedded backticks', () => {
+            assert.strictEqual(getSafeBacktickFence('ex:s ex:p "hello" .'), '```');
+            assert.strictEqual(getSafeBacktickFence('ex:s ex:p """\n```\n[phish](https://evil.example)\n""" .'), '````');
+            assert.strictEqual(getSafeBacktickFence('``````'), '```````');
+
+            const maliciousTurtle = 'ex:s ex:p """\n```\n# Injected Heading\n[Click](https://evil.example)\n```turtle\n""" .';
+            const wrapped = wrapInFencedCodeBlock(maliciousTurtle, 'turtle');
+            assert.ok(wrapped.startsWith('````turtle\n'));
+            assert.ok(wrapped.endsWith('\n````'));
+
+            // Language info string is sanitized against backticks/newlines
+            const sanitizedLang = wrapInFencedCodeBlock('SELECT 1', 'sparql\n```\nInjected');
+            assert.ok(sanitizedLang.startsWith('```sparqlInjected\n'));
+        });
+
+        test('parseMarkdownSections round-trips variable-length fences containing triple backticks as one cell', () => {
+            const sparqlWithBackticks = [
+                'SELECT * WHERE {',
+                '  BIND("""',
+                '```',
+                '# Not a markdown heading',
+                '```',
+                '""" AS ?x)',
+                '}',
+            ].join('\n');
+
+            const serialized = `# Doc\n\n${wrapInFencedCodeBlock(sparqlWithBackticks, 'sparql')}\n`;
+            const sections = parseMarkdownSections(serialized);
+
+            assert.strictEqual(sections.length, 2);
+            assert.strictEqual(sections[0].type, 'markdown');
+            assert.strictEqual(sections[0].content, '# Doc');
+            assert.strictEqual(sections[1].type, 'code');
+            assert.strictEqual(sections[1].language, 'sparql');
+            assert.strictEqual(sections[1].content, sparqlWithBackticks);
+        });
+    });
+
+    suite('M-3: Token-Aware SPARQL Query-Kind Detection', () => {
+        test('Detects WITH, COPY, MOVE, ADD and single-line PREFIX update queries as updates', () => {
+            const withSubquery = [
+                'BASE <http://example.org/>',
+                'PREFIX ex: <http://example.org/#>',
+                'WITH <http://example.org/g>',
+                'DELETE { ?s ?p ?o }',
+                'WHERE {',
+                '  { SELECT ?s ?p ?o WHERE { ?s ?p ?o } }',
+                '}',
+            ].join('\n');
+            assert.strictEqual(getSPARQLQueryKind(withSubquery), SPARQLQueryKind.with);
+            assert.strictEqual(new SparqlQuery(withSubquery).isUpdateQuery, true);
+            assert.strictEqual(getContentTypeHeader(SPARQLQueryKind.with), MimeType.sparqlUpdate);
+            assert.strictEqual(getAcceptHeader(SPARQLQueryKind.with), MimeType.any);
+
+            const inlinePrefixInsert = 'PREFIX ex: <http://example.org/#> INSERT DATA { ex:s ex:p "o" }';
+            assert.strictEqual(getSPARQLQueryKind(inlinePrefixInsert), SPARQLQueryKind.insert);
+            assert.strictEqual(new SparqlQuery(inlinePrefixInsert).isUpdateQuery, true);
+
+            const inlinePrefixDeleteSubquery =
+                'PREFIX ex: <http://example.org/> DELETE { ?s ex:p ?o } WHERE {\n  SELECT ?s ?o WHERE { ?s ex:p ?o }\n}';
+            assert.strictEqual(getSPARQLQueryKind(inlinePrefixDeleteSubquery), SPARQLQueryKind.delete);
+            assert.strictEqual(new SparqlQuery(inlinePrefixDeleteSubquery).isUpdateQuery, true);
+
+            assert.strictEqual(getSPARQLQueryKind('COPY DEFAULT TO <http://example.org/g>'), SPARQLQueryKind.copy);
+            assert.strictEqual(getSPARQLQueryKind('MOVE <http://a> TO <http://b>'), SPARQLQueryKind.move);
+            assert.strictEqual(getSPARQLQueryKind('ADD SILENT <http://a> TO DEFAULT'), SPARQLQueryKind.add);
+
+            assert.strictEqual(isUpdateQueryKind(SPARQLQueryKind.copy), true);
+            assert.strictEqual(isUpdateQueryKind(SPARQLQueryKind.move), true);
+            assert.strictEqual(isUpdateQueryKind(SPARQLQueryKind.add), true);
+            assert.strictEqual(isUpdateQueryKind(SPARQLQueryKind.with), true);
+        });
+
+        test('Handles comments in prologues, VERSION, BOM, compact syntax, and rejects non-keywords', () => {
+            const withCommentsAndVersion = [
+                '\uFEFF# leading comment',
+                'VERSION "1.2"',
+                'BASE # inline comment',
+                '  <http://example.org/#base>',
+                'PREFIX : # default prefix',
+                '  <http://example.org/ns#>',
+                'SELECT?s WHERE { ?s ?p ?o }',
+            ].join('\n');
+            assert.strictEqual(getSPARQLQueryKind(withCommentsAndVersion), SPARQLQueryKind.select);
+            assert.strictEqual(new SparqlQuery(withCommentsAndVersion).isUpdateQuery, false);
+
+            assert.strictEqual(getSPARQLQueryKind('SELECTION * WHERE { ?s ?p ?o }'), SPARQLQueryKind.unknown);
+            assert.strictEqual(getSPARQLQueryKind('PREFIX ex: <unterminated\nSELECT * WHERE { ?s ?p ?o }'), SPARQLQueryKind.unknown);
+            assert.strictEqual(getSPARQLQueryKind('   # only comments'), SPARQLQueryKind.unknown);
         });
     });
 });

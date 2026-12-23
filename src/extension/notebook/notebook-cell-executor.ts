@@ -8,7 +8,7 @@ import { ErrorQueryHandler } from '../sparql-query-handler/error-query-handler';
 import { ConstructQueryHandler } from '../sparql-query-handler/construct-query-handler';
 import { ShaclQueryHandler } from '../sparql-query-handler/shacl-query-handler';
 import { writeError } from '../sparql-query-handler/helper/write-error';
-import { SPARQLQueryKind } from '../const/enum/sparql-query-kind';
+import { SPARQLQueryKind, isUpdateQueryKind } from '../const/enum/sparql-query-kind';
 import { HttpErrorStatus, HttpSuccessStatus } from '../endpoint/const/http-status';
 import { EndpointResolver } from './endpoint-resolver';
 import { NotebookErrorRenderer } from './notebook-error-renderer';
@@ -115,18 +115,15 @@ export class NotebookCellExecutor {
         this.endpointResolver.dispose();
     }
 
-    #getHandlerForType(type: string): SparqlQueryHandler {
+    #getHandlerForType(type: SPARQLQueryKind): SparqlQueryHandler {
+        if (isUpdateQueryKind(type)) {
+            return new UpdateQueryHandler();
+        }
         switch (type) {
             case SPARQLQueryKind.select: return new SelectQueryHandler();
             case SPARQLQueryKind.ask: return new AskQueryHandler();
             case SPARQLQueryKind.construct: return new ConstructQueryHandler();
             case SPARQLQueryKind.describe: return new ConstructQueryHandler();
-            case SPARQLQueryKind.insert: return new UpdateQueryHandler();
-            case SPARQLQueryKind.create: return new UpdateQueryHandler();
-            case SPARQLQueryKind.drop: return new UpdateQueryHandler();
-            case SPARQLQueryKind.clear: return new UpdateQueryHandler();
-            case SPARQLQueryKind.delete: return new UpdateQueryHandler();
-            case SPARQLQueryKind.load: return new UpdateQueryHandler();
             default: return new ErrorQueryHandler();
         }
     }

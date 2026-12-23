@@ -1,5 +1,5 @@
 
-import { SPARQLQueryKind } from "../../const/enum/sparql-query-kind";
+import { SPARQLQueryKind, isUpdateQueryKind } from "../../const/enum/sparql-query-kind";
 import { getSPARQLQueryKind } from "../sparql-utils";
 import { EndpointKind } from "../const/endpoint-kind";
 import { ExtractedEndpoint } from "./extracted-endpoint";
@@ -125,13 +125,6 @@ export class SparqlQuery {
      * @returns true if the query is an update query, false otherwise.
      */
     get isUpdateQuery(): boolean {
-        return [
-            SPARQLQueryKind.insert,
-            SPARQLQueryKind.delete,
-            SPARQLQueryKind.load,
-            SPARQLQueryKind.clear,
-            SPARQLQueryKind.drop,
-            SPARQLQueryKind.create
-        ].includes(this.#queryKind);
+        return isUpdateQueryKind(this.#queryKind);
     }
 }

@@ -1,5 +1,5 @@
 import { BlankNode, NamedNode, Quad, Store, defaultGraph } from 'oxigraph';
-import { SPARQLQueryKind } from '../const/enum/sparql-query-kind';
+import { SPARQLQueryKind, isUpdateQueryKind } from '../const/enum/sparql-query-kind';
 import { SparqlQuery } from '../endpoint/model/sparql-query';
 import { Uri } from 'vscode';
 
@@ -116,16 +116,7 @@ export class SparqlStore {
      * @throws Error if the query is not an UPDATE query
      */
     update(query: SparqlQuery): void | never {
-        const updateKinds = [
-            SPARQLQueryKind.insert,
-            SPARQLQueryKind.delete,
-            SPARQLQueryKind.load,
-            SPARQLQueryKind.clear,
-            SPARQLQueryKind.drop,
-            SPARQLQueryKind.create
-        ];
-
-        if (!updateKinds.includes(query.kind)) {
+        if (!isUpdateQueryKind(query.kind)) {
             throw new Error('Query is not an UPDATE query');
         }
 

@@ -5,7 +5,7 @@ import * as fs from 'fs';
 import { Endpoint, SimpleHttpResponse } from '../endpoint';
 import { RdfMimeType, SparqlStore } from '../../sparql-store/sparql-store';
 import { SparqlQuery } from '../model/sparql-query';
-import { SPARQLQueryKind } from "../../const/enum/sparql-query-kind";
+import { SPARQLQueryKind, isUpdateQueryKind } from "../../const/enum/sparql-query-kind";
 import { MimeType } from '../../const/enum/mime-type';
 import SHACLValidator from 'rdf-validate-shacl';
 import { Readable } from 'stream';
@@ -132,6 +132,16 @@ export class FileEndpoint extends Endpoint {
     }
 
     private getQueryKindHandler(kind: SPARQLQueryKind): { contentType: string, execute: (query: SparqlQuery) => string } | undefined {
+        if (isUpdateQueryKind(kind)) {
+            return {
+                contentType: MimeType.plainText,
+                execute: (q) => {
+                    this.#store.update(q);
+                    return 'Update successful';
+                }
+            };
+        }
+
         switch (kind) {
             case SPARQLQueryKind.ask:
                 return {
@@ -152,19 +162,6 @@ export class FileEndpoint extends Endpoint {
                 return {
                     contentType: MimeType.turtle,
                     execute: (q) => this.#store.construct(q)
-                };
-            case SPARQLQueryKind.insert:
-            case SPARQLQueryKind.delete:
-            case SPARQLQueryKind.load:
-            case SPARQLQueryKind.clear:
-            case SPARQLQueryKind.drop:
-            case SPARQLQueryKind.create:
-                return {
-                    contentType: MimeType.plainText,
-                    execute: (q) => {
-                        this.#store.update(q);
-                        return 'Update successful';
-                    }
                 };
             default:
                 return undefined;
