@@ -253,14 +253,12 @@
     "clean": "npx shx rm -rf out/ && npx shx mkdir out/"
   },
   "devDependencies": {
-    "@types/glob": "^8.1.0",
     "@types/mocha": "^10.0.10",
     "@types/node": "18.x",
     "@types/react": "^18.3.22",
     "@types/react-dom": "^18.2.7",
     "@types/vscode": "^1.90.0",
     "@types/vscode-notebook-renderer": "^1.72.3",
-    "@types/vscode-webview": "^1.57.5",
     "@typescript-eslint/eslint-plugin": "^8.58.1",
     "@typescript-eslint/parser": "^8.58.1",
     "@vscode/test-cli": "^0.0.16",
