@@ -6,7 +6,8 @@ import {
   input,
   output,
   signal,
-  linkedSignal
+  linkedSignal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   AbstractControl,
@@ -47,6 +48,7 @@ function endpointUrlValidator(allowedProtocols: string[]): ValidatorFn {
   selector: 'app-config-edit',
   imports: [ReactiveFormsModule],
   templateUrl: './config-edit.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './config-edit.scss'
 })
 export class ConfigEdit {

@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 
 import { Connection, EndpointConfigurationV1 } from './service/connection';
 import { ConfigEdit } from "./config-edit/config-edit";
@@ -7,6 +7,7 @@ import { ConfigEdit } from "./config-edit/config-edit";
   selector: 'app-root',
   imports: [ConfigEdit],
   templateUrl: './app.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './app.scss'
 })
 export class App {
