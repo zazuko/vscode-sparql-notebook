@@ -26,7 +26,7 @@ export const activate: ActivationFunction = () => {
     if (outputItem.json().hasOwnProperty("boolean")) {
       root.render(<SparqlAskResultComponent sparqlAsResult={outputItem.json()} />);
     } else {
-      const prefixMap = (outputItem.metadata as any)?.prefixMap ?? {};
+      const prefixMap = (outputItem.metadata as { prefixMap?: Record<string, string> } | undefined)?.prefixMap ?? {};
       prefix.loadMap(prefixMap);
       root.render(<SparqlResultJsonComponent sparqlResult={outputItem.json()} />);
     }

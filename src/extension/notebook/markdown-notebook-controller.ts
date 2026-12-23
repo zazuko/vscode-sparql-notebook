@@ -1,4 +1,4 @@
-import { NotebookCell, NotebookController, NotebookDocument, notebooks, workspace } from 'vscode';
+import { NotebookCell, NotebookController, NotebookDocument, notebooks } from 'vscode';
 import { NotebookCellExecutor } from './notebook-cell-executor';
 
 export const markdownNotebookType = "sparql-markdown-notebook";
@@ -20,10 +20,6 @@ export class MarkdownNotebookController {
     #executionOrder = 0;
 
     constructor() {
-        // Check if markdown integration is enabled
-        const config = workspace.getConfiguration("sparqlbook");
-        const isEnabled = config.get("markdownIntegration.enabled", true);
-
         // Create a new notebook controller
         this.#controller = notebooks.createNotebookController(
             this.controllerId,
@@ -50,7 +46,7 @@ export class MarkdownNotebookController {
      * @param _controller - The notebook controller for the notebook document.
      */
     #execute(cells: NotebookCell[], _notebook: NotebookDocument, _controller: NotebookController): void {
-        for (let cell of cells) {
+        for (const cell of cells) {
             this.#executeCell(cell);
         }
     }

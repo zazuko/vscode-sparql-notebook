@@ -93,10 +93,11 @@ async function testConnectionWithConfiguration(endpoint: HttpEndpoint, config: E
             return null;
         }
         return endpoint;
-    } catch (err: any) {
+    } catch (err: unknown) {
         console.warn(err);
+        const message = err instanceof Error ? err.message : String(err);
         window.showErrorMessage(
-            `Failed to connect to "${config.name}": ${err?.message}`
+            `Failed to connect to "${config.name}": ${message}`
         );
         return null;
     }

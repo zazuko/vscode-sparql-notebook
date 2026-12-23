@@ -15,7 +15,7 @@ export class SparqlNotebookCellStatusBarItemProvider implements NotebookCellStat
     private _onDidChangeCellStatusBarItems = new EventEmitter<void>();
     readonly onDidChangeCellStatusBarItems = this._onDidChangeCellStatusBarItems.event;
 
-    provideCellStatusBarItems(cell: NotebookCell, token: CancellationToken): NotebookCellStatusBarItem[] {
+    provideCellStatusBarItems(cell: NotebookCell, _token: CancellationToken): NotebookCellStatusBarItem[] {
         if (cell.kind === NotebookCellKind.Markup) {
             return [];
         }

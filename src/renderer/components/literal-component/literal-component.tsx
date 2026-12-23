@@ -2,15 +2,13 @@ import { useEffect, useState } from 'react';
 
 import { Term } from '../../model/sparql-result-json.model';
 
-import { prefix } from '../../prefix.class';
-
 import './literal-component.css';
 
 interface LiteralComponentProps {
     term: Term;
 }
 
-// eslint-disable-next-line @typescript-eslint/naming-convention
+ 
 export const LiteralComponent: React.FC<LiteralComponentProps> = ({ term }) => {
     const [literal, setLiteral] = useState<Literal | null>(null);
 

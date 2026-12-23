@@ -37,7 +37,7 @@ export async function linkCellToFile(cell: vscode.NotebookCell) {
     }
 }
 
-async function selectExistingFile(cell: vscode.NotebookCell, activeNotebook: vscode.NotebookDocument) {
+async function selectExistingFile(cell: vscode.NotebookCell, _activeNotebook: vscode.NotebookDocument) {
     const isSHACL = cell.document.languageId === 'shacl';
     const isSPARQL = cell.document.languageId === 'sparql';
 

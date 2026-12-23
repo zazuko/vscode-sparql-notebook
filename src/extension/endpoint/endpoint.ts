@@ -1,3 +1,4 @@
+import { NotebookCellExecution } from "vscode";
 import { SparqlQuery } from "./model/sparql-query";
 
 /**
@@ -8,8 +9,8 @@ import { SparqlQuery } from "./model/sparql-query";
  */
 export abstract class Endpoint {
     public abstract url: string;
-    abstract query(sparqlQuery: SparqlQuery, execution?: any): Promise<SimpleHttpResponse> | never;
-    abstract validate(shaclGraphAsTurtle: string, execution?: any): Promise<SimpleHttpResponse>;
+    abstract query(sparqlQuery: SparqlQuery, execution?: NotebookCellExecution): Promise<SimpleHttpResponse> | never;
+    abstract validate(shaclGraphAsTurtle: string, execution?: NotebookCellExecution): Promise<SimpleHttpResponse>;
     abstract readonly isQLeverEndpoint: boolean;
 }
 

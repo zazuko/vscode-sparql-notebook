@@ -18,7 +18,7 @@ export class NotebookErrorRenderer {
         } else {
 
             if (queryResult.headers['content-type'] && queryResult.headers['content-type'] === MimeType.json) {
-                const errorObject = JSON.parse(queryResult.data) as any;
+                const errorObject = JSON.parse(queryResult.data) as { message?: string };
                 if (errorObject.message) {
                     errorMessage += errorObject.message;
                 } else {
@@ -35,13 +35,14 @@ export class NotebookErrorRenderer {
         ]);
     }
 
-    public showNetworkErrorMessage(error: any, execution: NotebookCellExecution) {
-        let errorMessage = error.message ?? "error";
-        if (error.hasOwnProperty("response") && error.response.hasOwnProperty("data")) {
-            if (error.response.data.message) {
-                errorMessage += "\n" + error.response.data.message;
+    public showNetworkErrorMessage(error: unknown, execution: NotebookCellExecution) {
+        const err = error as { message?: string; response?: { data?: { message?: string } | string; status?: number; statusText?: string } };
+        let errorMessage = err?.message ?? "error";
+        if (err && typeof err === "object" && "response" in err && err.response && "data" in err.response && err.response.data) {
+            if (typeof err.response.data === "object" && "message" in err.response.data && err.response.data.message) {
+                errorMessage += "\n" + err.response.data.message;
             } else {
-                errorMessage += "\n" + error.response.data + "\nstatus: " + error.response.status + " " + error.response.statusText;
+                errorMessage += "\n" + err.response.data + "\nstatus: " + err.response.status + " " + err.response.statusText;
             }
         }
         execution.replaceOutput([

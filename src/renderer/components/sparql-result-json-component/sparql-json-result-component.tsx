@@ -9,7 +9,7 @@ interface SparqlResultJsonComponentProps {
     sparqlResult: SparqlResultJson;
 }
 
-// eslint-disable-next-line @typescript-eslint/naming-convention
+ 
 export const SparqlResultJsonComponent: React.FC<SparqlResultJsonComponentProps> = ({ sparqlResult }) => {
 
     return (
@@ -22,7 +22,7 @@ export const SparqlResultJsonComponent: React.FC<SparqlResultJsonComponentProps>
                 </tr>
             </thead>
             <tbody>
-                {sparqlResult.results!.bindings.map((result: any, index: number) => (
+                {sparqlResult.results!.bindings.map((result, index: number) => (
                     <tr className='sparql-notebook' key={index}>
                         {sparqlResult.head.vars.map((heading: string, index: number) => (
                             <td className='sparql-notebook' key={index}>

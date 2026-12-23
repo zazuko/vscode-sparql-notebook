@@ -14,7 +14,7 @@ import { MimeType } from "../../const/enum/mime-type";
  */
 export function writeDataTableRendererCompatibleJson(resultJsonString: string, prefixMap: PrefixMap = {}) {
     const resultJson = JSON.parse(resultJsonString);
-    const dtJonBindings: { [k: string]: any }[] = resultJson.results.bindings;
+    const dtJonBindings: Record<string, { value: string; type: string }>[] = resultJson.results.bindings;
 
     const dtJson = dtJonBindings.map(item => {
         const dtMap = Object.keys(item).reduce((prev, key) => {

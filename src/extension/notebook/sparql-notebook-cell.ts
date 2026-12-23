@@ -1,4 +1,4 @@
-import { NotebookCell, NotebookCellExecutionSummary, NotebookCellKind, NotebookCellOutput, NotebookDocument, TextDocument, Uri, workspace } from "vscode";
+import { NotebookCell, NotebookCellExecutionSummary, NotebookCellKind, NotebookCellOutput, NotebookDocument, TextDocument, workspace } from "vscode";
 import { PrefixMap } from "../model/prefix-map";
 import { SparqlQuery } from "../endpoint/model/sparql-query";
 import { extractPrefixesFromText } from "./prefix-utils";
@@ -88,7 +88,7 @@ export class SparqlNotebookCell implements NotebookCell {
         return this.#notebookCell.kind;
     }
 
-    get metadata(): { readonly [key: string]: any } {
+    get metadata(): { readonly [key: string]: unknown } {
         return this.#notebookCell.metadata;
     }
 

@@ -1,6 +1,3 @@
-import * as vscode from "vscode";
-
-import { extensionId } from "../../extension";
 import { EndpointConfigurationV1 } from "../../model/endpoint-configuration-v1";
 import { randomUUID } from "crypto";
 import { EndpointEditorPanel } from "../../ui/editor/editor-panel";

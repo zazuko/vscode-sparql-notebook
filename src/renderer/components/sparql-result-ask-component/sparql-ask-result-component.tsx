@@ -5,7 +5,7 @@ interface SparqlAskResultComponentProps {
     sparqlAsResult: SparqlResultJson;
 }
 
-// eslint-disable-next-line @typescript-eslint/naming-convention
+ 
 export const SparqlAskResultComponent: React.FC<SparqlAskResultComponentProps> = ({ sparqlAsResult }) => {
     return (
         <table>

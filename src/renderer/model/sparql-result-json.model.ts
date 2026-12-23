@@ -18,7 +18,7 @@ export interface Term {
   type: 'uri' | 'bnode' | 'literal' | 'typed-literal' | 'triple';
   value: string;
   datatype?: string;
-  // eslint-disable-next-line @typescript-eslint/naming-convention
+   
   "xml:lang"?: string;
 };
 

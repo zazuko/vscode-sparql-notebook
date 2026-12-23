@@ -1,4 +1,4 @@
-import { ExtensionContext, window } from 'vscode';
+import { ExtensionContext } from 'vscode';
 import { EndpointConfigurationV1 } from "../model/endpoint-configuration-v1";
 import { HttpEndpoint } from "./http-endpoint/http-endpoint";
 import { extensionId } from '../extension';

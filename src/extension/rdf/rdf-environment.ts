@@ -4,13 +4,6 @@ import rdfEnvironment from '@zazuko/env';
 import prettyFormats from '@rdfjs-elements/formats-pretty';
 rdfEnvironment.formats.import(prettyFormats);
 
-const customPrefixes: Record<string, string> = {
-    sh: 'http://www.w3.org/ns/shacl#',
-    rdf: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#',
-    rdfs: 'http://www.w3.org/2000/01/rdf-schema#',
-    xsd: 'http://www.w3.org/2001/XMLSchema#'
-};
-
 class PrefixList {
     #buliltInPrefixes: Map<string, string> = new Map([
         ['sh', 'http://www.w3.org/ns/shacl#'],

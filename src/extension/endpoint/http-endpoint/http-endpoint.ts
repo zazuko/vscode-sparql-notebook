@@ -1,3 +1,4 @@
+import { NotebookCellExecution } from 'vscode';
 import { getAcceptHeader, getContentTypeHeader } from '../sparql-utils';
 import { Endpoint, SimpleHttpResponse } from '../endpoint';
 import { SparqlQuery } from '../model/sparql-query';
@@ -35,7 +36,7 @@ export class HttpEndpoint extends Endpoint {
    * @param sparqlQuery - The SPARQL query to execute.
    * @param execution - The execution object.
    */
-  public async query(sparqlQuery: SparqlQuery, execution?: any): Promise<SimpleHttpResponse> {
+  public async query(sparqlQuery: SparqlQuery, execution?: NotebookCellExecution): Promise<SimpleHttpResponse> {
     const abortController = new AbortController();
     const queryKind = sparqlQuery.kind;
     const contentType = getContentTypeHeader(queryKind);
@@ -60,7 +61,7 @@ export class HttpEndpoint extends Endpoint {
     headers['User-Agent'] = 'Mozilla/5.0 (compatible; vscode-sparql-notebook)';
 
     if (execution) {
-      execution.token.onCancellationRequested((_: any) => {
+      execution.token.onCancellationRequested(() => {
         console.warn('Request cancelled');
         abortController.abort();
       });
@@ -76,8 +77,8 @@ export class HttpEndpoint extends Endpoint {
         body: sparqlQuery.queryString,
         signal: abortController.signal,
       });
-    } catch (err: any) {
-      if (err.name === 'AbortError') {
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') {
         throw new Error('Request was aborted');
       }
       throw err;
@@ -92,7 +93,7 @@ export class HttpEndpoint extends Endpoint {
 
     if (this.isQLeverEndpoint && sparqlQuery.isUpdateQuery && response.status === 200) {
 
-      const json = JSON.parse(data);
+      JSON.parse(data);
       const httpResponse: SimpleHttpResponse = {
         headers: { "content-type": MimeType.plainText },
         data: 'experimental',
@@ -117,7 +118,7 @@ export class HttpEndpoint extends Endpoint {
    * @param shaclGraphAsTurtle - The SHACL graph to validate.
    * @param execution - The execution object.
    */
-  public async validate(shaclGraphAsTurtle: string, execution?: any): Promise<SimpleHttpResponse> {
+  public async validate(shaclGraphAsTurtle: string, execution?: NotebookCellExecution): Promise<SimpleHttpResponse> {
     const abortController = new AbortController();
 
     const headers: Record<string, string> = {
@@ -134,7 +135,7 @@ export class HttpEndpoint extends Endpoint {
     headers['User-Agent'] = 'Mozilla/5.0 (compatible; vscode-sparql-notebook)';
 
     if (execution) {
-      execution.token.onCancellationRequested((_: any) => {
+      execution.token.onCancellationRequested(() => {
         console.warn('Request cancelled');
         abortController.abort();
       });
@@ -150,8 +151,8 @@ export class HttpEndpoint extends Endpoint {
         body: shaclGraphAsTurtle,
         signal: abortController.signal,
       });
-    } catch (err: any) {
-      if (err.name === 'AbortError') {
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') {
         throw new Error('Request was aborted');
       }
       throw err;
