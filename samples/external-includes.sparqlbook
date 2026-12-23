@@ -1,30 +1,77 @@
-[
-  {
-    "kind": 1,
-    "language": "markdown",
-    "value": "# External SPARQL Query from File\n\nThis is a SPARQL query from a file. The cell is using the file `queries/z-external-query.sparql`.\n\n## Include and .sparql file\n\nThe file `queries/z-external-query.sparql` contains the following SPARQL query:\n",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# from file queries/z-external-query.sparql\n# [endpoint=https://lindas.admin.ch/query]\nPREFIX gont: <https://gont.ch/>\nPREFIX schema: <http://schema.org/>\nSELECT ?name ?abbr ?date WHERE {\n    { \n        ?canton a gont:Canton;\n            gont:cantonAbbreviation ?abbr ;\n            gont:date ?date ;\n            gont:longName ?name . \n    } UNION {\n        gont:Canton ?p ?o .\n    }\n    \n    \n} ",
-    "metadata": {
-      "file": "queries/z-external-query.sparql"
+version = 2
+
+[[cells]]
+kind = 1
+language = "markdown"
+value = '''
+# External SPARQL Query from File
+
+This is a SPARQL query from a file. The cell is using the file `queries/z-external-query.sparql`.
+
+## Include and .sparql file
+
+The file `queries/z-external-query.sparql` contains the following SPARQL query:
+'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# from file queries/z-external-query.sparql
+# [endpoint=https://lindas.admin.ch/query]
+PREFIX gont: <https://gont.ch/>
+PREFIX schema: <http://schema.org/>
+SELECT ?name ?abbr ?date WHERE {
+    { 
+        ?canton a gont:Canton;
+            gont:cantonAbbreviation ?abbr ;
+            gont:date ?date ;
+            gont:longName ?name . 
+    } UNION {
+        gont:Canton ?p ?o .
     }
-  },
-  {
-    "kind": 1,
-    "language": "markdown",
-    "value": "# Include an external .rq file \n\nThe file `queries/z-external-query.rq` contains the following SPARQL query:\n",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# from file queries/z-external-query.rq\n\n\n# [endpoint=https://lindas.admin.ch/query]\n#\n# change \n# windows change\n\nSELECT ?p ?o WHERE {\n  <https://agriculture.ld.admin.ch/fsvo/animal-disease> ?p ?o .\n} \n",
-    "metadata": {
-      "file": "queries/z-external-query.rq"
-    }
-  }
-]
+    
+    
+} '''
+
+[cells.metadata]
+file = "queries/z-external-query.sparql"
+
+[[cells]]
+kind = 1
+language = "markdown"
+value = '''
+# Include an external .rq file 
+
+The file `queries/z-external-query.rq` contains the following SPARQL query:
+'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# from file queries/z-external-query.rq
+
+
+# [endpoint=https://lindas.admin.ch/query]
+#
+# change 
+# windows change
+
+SELECT ?p ?o WHERE {
+  <https://agriculture.ld.admin.ch/fsvo/animal-disease> ?p ?o .
+} 
+'''
+
+[cells.metadata]
+file = "queries/z-external-query.rq"
+
+[[cells]]
+kind = 2
+language = "shacl"
+value = '''
+# from file shacl/shape.ttl
+new shape asdfaadsfasfdaf'''
+
+[cells.metadata]
+file = "shacl/shape.ttl"

@@ -191,5 +191,6 @@ h
 - Oxigraph, https://github.com/oxigraph
 - Random Fractals Inc., https://marketplace.visualstudio.com/items?itemName=RandomFractalsInc.vscode-data-table
 - RDF Sketch, https://github.com/zazuko/rdf-sketch
+- @arne-bdt for SHACL support and Markdown integration
 
 And all contributors ❤️

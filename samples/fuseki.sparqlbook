@@ -1,32 +1,63 @@
-[
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "SELECT ?subject ?predicate ?object\nWHERE {\n    ?subject ?predicate ?object.\n}\nLIMIT 10",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "INSERT DATA {\n    <http://example.org/subject1> <http://example.org/predicate1> \"object1\" .\n}",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "\nPREFIX ex: <http://example.org/>\n\nINSERT DATA {\n   ex:Alice a ex:Person ;\n            ex:name \"Alice\" ;\n            ex:age 30 .\n\n    ex:Bob a ex:Person ;\n            ex:age 25 .\n}",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "PREFIX ex: <http://example.org/>\n\nSELECT ?person WHERE {\n    ?person a ex:Person ;\n} LIMIT 10",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "shacl",
-    "value": "# [endpoint=http://localhost:3030/rw/shacl?graph=default]\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX ex: <http://example.org/>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n\nex:PersonShape\n    a sh:NodeShape ;\n    sh:targetClass ex:Person ;\n    sh:property [\n        sh:path ex:name ;\n        sh:datatype xsd:string ;\n        sh:minCount 1 ;\n    ] .",
-    "metadata": {}
-  }
-]
+version = 2
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+SELECT ?subject ?predicate ?object
+WHERE {
+    ?subject ?predicate ?object.
+}
+LIMIT 10'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+INSERT DATA {
+    <http://example.org/subject1> <http://example.org/predicate1> "object1" .
+}'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+
+PREFIX ex: <http://example.org/>
+
+INSERT DATA {
+   ex:Alice a ex:Person ;
+            ex:name "Alice" ;
+            ex:age 30 .
+
+    ex:Bob a ex:Person ;
+            ex:age 25 .
+}'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+PREFIX ex: <http://example.org/>
+
+SELECT ?person WHERE {
+    ?person a ex:Person ;
+} LIMIT 10'''
+
+[[cells]]
+kind = 2
+language = "shacl"
+value = '''
+# [endpoint=http://localhost:3030/rw/shacl?graph=default]
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX ex: <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+ex:PersonShape
+    a sh:NodeShape ;
+    sh:targetClass ex:Person ;
+    sh:property [
+        sh:path ex:name ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+    ] .'''

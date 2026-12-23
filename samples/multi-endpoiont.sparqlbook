@@ -1,56 +1,107 @@
-[
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# [endpoint=./rdf/a.ttl]\nPREFIX ex: <http://example.org/>\n \nDESCRIBE ex:A ",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# [endpoint=./rdf/*]\n# error will be shown \nPREFIX ex: <http://example.org/>\n\n\nDESCRIBE ex:A ",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# [endpoint=./rdf/a.ttl]\n# [endpoint=./rdf/a.ttl]\n# [endpoint=./rdf/a.ttl]\n# [endpoint=./rdf/a.ttl]\nPREFIX ex: <http://example.org/>\n\n\nDESCRIBE ex:A ",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# [endpoint=./rdf/{a,b}.ttl]\n\nSELECT * WHERE {\n  ?s ?p ?o\n}",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# [endpoint=./rdf/a.ttl]\n# [endpoint=./rdf/b.ttl]\n\nSELECT * WHERE {\n  ?s ?p ?o\n}",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# [endpoint=./rdf/a.rdf]\n# [endpoint=./rdf/b.ttl]\n\nSELECT * WHERE {\n  ?s ?p ?o\n}",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# [endpoint=rdf/a.ttl]\n# [endpoint=/Users/benjaminhofstetter/code/zazuko/github/vscode-sparql-notebook/samples/rdf/b.ttl]\n\nSELECT * WHERE {\n  ?s ?p ?o\n}",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# [endpoint=rdf/a.ttl]\n# Test [endpoint=https://query.wikidata.org/bigdata/namespace/wdq/sparql] Test \n# \nPREFIX wd: <http://www.wikidata.org/entity/>\nPREFIX wdt: <http://www.wikidata.org/prop/direct/>\nPREFIX wikibase: <http://wikiba.se/ontology#>\nPREFIX bd: <http://www.bigdata.com/rdf#>\n\nSELECT DISTINCT ?euMemberCountry ?euMemberCountryLabel ?headOfState ?headOfStateLabel\n \nWHERE {\n  ?euMemberCountry wdt:P463 wd:Q458;\n      wdt:P35 ?headOfState .\n  SERVICE wikibase:label { bd:serviceParam wikibase:language \"[AUTO_LANGUAGE],en\". }\n}",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# [endpoint=./deep/deep.ttl]\n\nSELECT * WHERE {\n  ?s ?p ?o\n}",
-    "metadata": {}
-  }
-]
+version = 2
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# [endpoint=./rdf/a.ttl]
+PREFIX ex: <http://example.org/>
+ 
+DESCRIBE ex:A '''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# [endpoint=./rdf/*]
+# error will be shown 
+PREFIX ex: <http://example.org/>
+
+
+DESCRIBE ex:A '''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# [endpoint=./rdf/a.ttl]
+# [endpoint=./rdf/a.ttl]
+# [endpoint=./rdf/a.ttl]
+# [endpoint=./rdf/a.ttl]
+PREFIX ex: <http://example.org/>
+
+
+DESCRIBE ex:A '''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# [endpoint=./rdf/{a,b}.ttl]
+
+SELECT * WHERE {
+  ?s ?p ?o
+}'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# [endpoint=./rdf/a.ttl]
+# [endpoint=./rdf/b.ttl]
+
+SELECT * WHERE {
+  ?s ?p ?o
+}'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# [endpoint=./rdf/a.rdf]
+# [endpoint=./rdf/b.ttl]
+
+SELECT * WHERE {
+  ?s ?p ?o
+}'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# [endpoint=rdf/a.ttl]
+# [endpoint=/Users/benjaminhofstetter/code/zazuko/github/vscode-sparql-notebook/samples/rdf/b.ttl]
+
+SELECT * WHERE {
+  ?s ?p ?o
+}'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# [endpoint=rdf/a.ttl]
+# Test [endpoint=https://query.wikidata.org/bigdata/namespace/wdq/sparql] Test 
+# 
+PREFIX wd: <http://www.wikidata.org/entity/>
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+PREFIX wikibase: <http://wikiba.se/ontology#>
+PREFIX bd: <http://www.bigdata.com/rdf#>
+
+SELECT DISTINCT ?euMemberCountry ?euMemberCountryLabel ?headOfState ?headOfStateLabel
+ 
+WHERE {
+  ?euMemberCountry wdt:P463 wd:Q458;
+      wdt:P35 ?headOfState .
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "[AUTO_LANGUAGE],en". }
+}'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# [endpoint=./deep/deep.ttl]
+
+SELECT * WHERE {
+  ?s ?p ?o
+}'''
