@@ -10,7 +10,8 @@ import { EndpointConfigurationV1, EndpointConfigurationV1WithPassword } from "..
 import { connectionManager } from "../../extension";
 import { connectToEndpoint } from "../../commands/sparql-connection/connect-to-endpoint";
 
-const ALLOWED_URL_PROTOCOLS = new Set(['http:', 'https:']);
+const ALLOWED_READ_URL_PROTOCOLS = new Set(['http:', 'https:', 'file:']);
+const ALLOWED_UPDATE_URL_PROTOCOLS = new Set(['http:', 'https:']);
 
 function escapeHtml(text: string): string {
     return text
@@ -21,13 +22,30 @@ function escapeHtml(text: string): string {
         .replace(/'/g, '&#39;');
 }
 
-function isValidHttpUrl(value: string): boolean {
+function isValidEndpointUrl(value: string, allowedProtocols: Set<string>): boolean {
     if (!value) {
         return true;
     }
     try {
         const parsed = new URL(value);
-        return ALLOWED_URL_PROTOCOLS.has(parsed.protocol);
+        if (!allowedProtocols.has(parsed.protocol)) {
+            return false;
+        }
+        if (parsed.protocol === 'file:') {
+            return Boolean(parsed.pathname && parsed.pathname !== '/' && Uri.parse(value).fsPath);
+        }
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+function isFileUrl(value: string | undefined): boolean {
+    if (!value) {
+        return false;
+    }
+    try {
+        return new URL(value).protocol === 'file:';
     } catch {
         return false;
     }
@@ -53,7 +71,7 @@ function sanitizeConnectionUpdate(data: unknown): Partial<EndpointConfigurationV
         sanitized.name = raw['name'];
     }
     if (typeof raw['endpointURL'] === 'string') {
-        if (!isValidHttpUrl(raw['endpointURL'])) {
+        if (!isValidEndpointUrl(raw['endpointURL'], ALLOWED_READ_URL_PROTOCOLS)) {
             return null;
         }
         sanitized.endpointURL = raw['endpointURL'];
@@ -62,7 +80,7 @@ function sanitizeConnectionUpdate(data: unknown): Partial<EndpointConfigurationV
         sanitized.user = raw['user'];
     }
     if (typeof raw['updateEndpointURL'] === 'string') {
-        if (!isValidHttpUrl(raw['updateEndpointURL'])) {
+        if (!isValidEndpointUrl(raw['updateEndpointURL'], ALLOWED_UPDATE_URL_PROTOCOLS)) {
             return null;
         }
         sanitized.updateEndpointURL = raw['updateEndpointURL'];
@@ -81,6 +99,17 @@ function sanitizeConnectionUpdate(data: unknown): Partial<EndpointConfigurationV
     }
     if (typeof raw['qleverUpdateToken'] === 'string') {
         sanitized.qleverUpdateToken = raw['qleverUpdateToken'];
+    }
+
+    // File endpoints are strictly read-only
+    if (isFileUrl(sanitized.endpointURL)) {
+        sanitized.user = '';
+        sanitized.isQLever = false;
+        sanitized.updateEndpointURL = '';
+        sanitized.updateUser = '';
+        delete sanitized.password;
+        delete sanitized.updatePassword;
+        delete sanitized.qleverUpdateToken;
     }
 
     return sanitized;
@@ -153,6 +182,22 @@ export class EndpointEditorPanel {
                 // connect to the updated endpoint
                 const item = new EndpointConnectionListItem(updatedConfig, true, TreeItemCollapsibleState.None);
                 connectToEndpoint(this.#context, this.#connectionsSidepanel, this.#sparqlNotebookCellStatusBarItemProvider)(item);
+            } else if (msg['type'] === 'browse-file') {
+                const uris = await window.showOpenDialog({
+                    canSelectFiles: true,
+                    canSelectFolders: false,
+                    canSelectMany: false,
+                    filters: {
+                        'RDF Files': ['ttl', 'nt', 'rdf', 'trig', 'nq']
+                    },
+                    title: 'Select RDF File for Read-Only Endpoint'
+                });
+                if (uris && uris.length > 0) {
+                    this.#panel?.webview.postMessage({
+                        type: 'file-selected',
+                        data: uris[0].toString(true)
+                    });
+                }
             }
         });
     }

@@ -1,6 +1,6 @@
 import { ExtensionContext, window } from 'vscode';
 
-import { HttpEndpoint } from "../../endpoint";
+import { Endpoint } from "../../endpoint";
 import { storageKey } from "../../extension";
 import { notebookEndpoint } from '../../endpoint/endpoint';
 import { SparqlNotebookCellStatusBarItemProvider } from '../../notebook/SparqlNotebookCellStatusBarItemProvider';
@@ -99,11 +99,12 @@ export function connectToEndpoint(
 
         if (readEndpoint === null) {
             notebookEndpoint.endpoint = null;
+            notebookEndpoint.updateEndpoint = null;
             connectionsSidepanel.setActive(null);
         } else {
-            const testedHttpEndpoint = await testConnectionWithConfiguration(readEndpoint, endpointConfiguration);
-            if (testedHttpEndpoint) {
-                notebookEndpoint.endpoint = testedHttpEndpoint;
+            const testedEndpoint = await testConnectionWithConfiguration(readEndpoint, endpointConfiguration);
+            if (testedEndpoint) {
+                notebookEndpoint.endpoint = testedEndpoint;
                 connectionsSidepanel.setActive(endpointConfiguration.id);
                 notebookEndpoint.updateEndpoint = await endpointFactory.createUpdateEndpoint(endpointConfiguration, context);
                 window.showInformationMessage(`Successfully connected to "${endpointConfiguration.name}"`);
@@ -115,7 +116,7 @@ export function connectToEndpoint(
 }
 
 
-async function testConnectionWithConfiguration(endpoint: HttpEndpoint, config: EndpointConfigurationV1): Promise<HttpEndpoint | null> {
+async function testConnectionWithConfiguration(endpoint: Endpoint, config: EndpointConfigurationV1): Promise<Endpoint | null> {
     try {
         const result = await endpoint.query(new SparqlQuery("SELECT * WHERE {?s ?p ?o.} LIMIT 1"));
         if (!result || result.status !== 200) {

@@ -1,0 +1,9 @@
+version = 2
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+SELECT * WHERE {
+    ?s ?p ?o. 
+}'''

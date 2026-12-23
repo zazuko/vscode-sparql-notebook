@@ -49,13 +49,14 @@ export class FileEndpoint extends Endpoint {
      * Adds a file to the endpoint.
      * 
      * @param rdfFile - The file to add.
+     * @returns True if the file was loaded successfully, false otherwise.
      */
-    public async addFile(rdfFile: Uri): Promise<void> {
+    public async addFile(rdfFile: Uri): Promise<boolean> {
         this.#url = rdfFile.path;
         if (!rdfFile) {
             // show window error message
             window.showErrorMessage('No file selected');
-            return;
+            return false;
         }
 
         const mimeType = this.getMimeType(rdfFile);
@@ -63,16 +64,18 @@ export class FileEndpoint extends Endpoint {
         if (!mimeType) {
             // show window error message
             window.showErrorMessage('File format not supported');
-            return;
+            return false;
         }
 
         try {
             const fileContent = await fs.promises.readFile(rdfFile.fsPath, 'utf-8');
             this.#store.load(fileContent, mimeType, rdfFile);
+            return true;
         } catch (e: unknown) {
             const message = e instanceof Error ? e.message : String(e);
             window.showErrorMessage(`File error: ${message}`);
             console.error(e);
+            return false;
         }
     }
 

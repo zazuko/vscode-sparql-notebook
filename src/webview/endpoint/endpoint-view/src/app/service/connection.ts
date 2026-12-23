@@ -10,14 +10,28 @@ export class Connection {
   #connection = signal<EndpointConfigurationV1 | null>(null);
   connection = this.#connection.asReadonly();
 
+  #selectedFile = signal<{ url: string; seq: number } | null>(null);
+  selectedFile = this.#selectedFile.asReadonly();
+  #fileSelectSeq = 0;
+
   constructor() {
     window.addEventListener('message', (event) => {
       if (event.data?.type === 'active-connection') {
         this.#connection.set(event.data.data as EndpointConfigurationV1);
       } else if (event.data?.type === 'new-connection') {
         this.#connection.set(event.data.data as EndpointConfigurationV1);
+      } else if (event.data?.type === 'file-selected' && typeof event.data.data === 'string') {
+        this.#selectedFile.set({ url: event.data.data, seq: ++this.#fileSelectSeq });
       }
     });
+  }
+
+  browseFile() {
+    if (this.#vscode) {
+      this.#vscode.postMessage({ type: 'browse-file' });
+    } else {
+      console.warn('VS Code API not available. Message not sent.');
+    }
   }
 
   updateConnection(data: Partial<EndpointConfigurationV1WithPassword>) {

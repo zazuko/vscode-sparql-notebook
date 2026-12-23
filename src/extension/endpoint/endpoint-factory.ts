@@ -1,12 +1,30 @@
-import { ExtensionContext } from 'vscode';
+import { ExtensionContext, Uri } from 'vscode';
 import { EndpointConfigurationV1 } from "../model/endpoint-configuration-v1";
 import { HttpEndpoint } from "./http-endpoint/http-endpoint";
+import { FileEndpoint } from "./file-endpoint/file-endpoint";
+import { Endpoint } from "./endpoint";
 import { extensionId } from '../extension';
 
+export function isFileEndpointUrl(url: string | undefined): boolean {
+    if (!url) {
+        return false;
+    }
+    try {
+        return new URL(url).protocol === 'file:';
+    } catch {
+        return false;
+    }
+}
+
 class EndpointFactory {
-    async createReadOnlyEndpoint(configuration: EndpointConfigurationV1, context: ExtensionContext): Promise<HttpEndpoint | null> {
+    async createReadOnlyEndpoint(configuration: EndpointConfigurationV1, context: ExtensionContext): Promise<Endpoint | null> {
         if (!configuration.endpointURL) {
             return null;
+        }
+        if (isFileEndpointUrl(configuration.endpointURL)) {
+            const fileEndpoint = new FileEndpoint();
+            const loaded = await fileEndpoint.addFile(Uri.parse(configuration.endpointURL));
+            return loaded ? fileEndpoint : null;
         }
         // get the password from the secret store
         const passwordFromStore = configuration.passwordKey ? await context.secrets.get(configuration.passwordKey) : undefined;
@@ -19,7 +37,7 @@ class EndpointFactory {
     }
 
     async createUpdateEndpoint(configuration: EndpointConfigurationV1, context: ExtensionContext): Promise<HttpEndpoint | null> {
-        if (!configuration.updateEndpointURL) {
+        if (isFileEndpointUrl(configuration.endpointURL) || !configuration.updateEndpointURL) {
             return null;
         }
         if (configuration.isQLever) {

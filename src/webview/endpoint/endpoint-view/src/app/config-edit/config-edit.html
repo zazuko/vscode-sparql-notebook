@@ -19,14 +19,28 @@
         <label
           style="color: var(--vscode-foreground); font-size: 0.98em; display: flex; flex-direction: column; gap: 2px;">
           Endpoint URL
-          <input type="text" formControlName="endpointURL"
-            style="background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 2px; padding: 4px 8px; font-size: 1em; outline: none;">
-          @if (form.get('endpointURL')?.touched && form.get('endpointURL')?.invalid) {
+          <div style="display: flex; flex-direction: row; gap: 8px; align-items: center;">
+            <input type="text" formControlName="endpointURL" placeholder="https://... or file:///..."
+              style="flex: 1; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 2px; padding: 4px 8px; font-size: 1em; outline: none;">
+            <button type="button" (click)="browseFile()" title="Select RDF File (Read-Only)">
+              Browse File...
+            </button>
+          </div>
+          @if (form.get('endpointURL')?.touched && form.get('endpointURL')?.hasError('required')) {
           <span style="color: var(--vscode-editorError-foreground); font-size: 0.95em; margin-top: 2px;">
             Endpoint URL is required.
           </span>
+          } @else if (form.get('endpointURL')?.touched && (form.get('endpointURL')?.hasError('invalidProtocol') || form.get('endpointURL')?.hasError('invalidUrl'))) {
+          <span style="color: var(--vscode-editorError-foreground); font-size: 0.95em; margin-top: 2px;">
+            Enter a valid http://, https://, or file:/// URL.
+          </span>
           }
         </label>
+        @if (isFileEndpoint()) {
+        <div style="color: var(--vscode-descriptionForeground); font-size: 0.95em;">
+          File endpoints are read-only.
+        </div>
+        } @else {
         <label
           style="color: var(--vscode-foreground); font-size: 0.98em; display: flex; flex-direction: column; gap: 2px;">
           Username
@@ -50,9 +64,11 @@
             style="margin: 0; accent-color: var(--vscode-checkbox-background);">
           <span>Is this a QLever store?</span>
         </label>
+        }
       </div>
     </fieldset>
 
+    @if (!isFileEndpoint()) {
     @if (hasUpdateEndpoint()) {
     @if (isQLever()) {
     <div class="write-endpoint-fieldset">
@@ -138,6 +154,7 @@
         Add Write Endpoint
       </button>
     </div>
+    }
     }
     <div style="display: flex; flex-direction: row; gap: 12px; margin-top: 16px;">
       <button type="submit" [disabled]="form.invalid || !form.touched" (click)="saveConfig()"
