@@ -54,13 +54,12 @@ export class HttpEndpoint extends Endpoint {
       Accept: acceptContentType,
     };
 
-    // QLever specific headers
+    // QLever update queries use Bearer token auth; otherwise use Basic Auth if credentials are present
     if (sparqlQuery.isUpdateQuery && this.isQLeverEndpoint) {
-      headers['Authorization'] = `Bearer ${this.#password}`;
-    }
-
-    // Basic Auth if needed
-    if (this.#user && this.#password) {
+      if (this.#password) {
+        headers['Authorization'] = `Bearer ${this.#password}`;
+      }
+    } else if (this.#user && this.#password) {
       const encoded = Buffer.from(`${this.#user}:${this.#password}`).toString('base64');
       headers['Authorization'] = `Basic ${encoded}`;
     }

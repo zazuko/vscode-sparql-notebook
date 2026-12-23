@@ -81,6 +81,7 @@ class ConnectionConfigurationManager {
             }
             // remove the updatePassword from updatedConfig because it's stored in the secret store
             delete (configs[indexOfUpdatedConfig] as Partial<EndpointConfigurationV1WithPassword>).updatePassword;
+            configs[indexOfUpdatedConfig].updatePasswordKey = updatePasswordKey;
         }
 
         if (didQleverUpdateTokenChange) {
