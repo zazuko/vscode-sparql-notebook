@@ -190,3 +190,19 @@ export function ensureDefaultShaclPrefixes(text: string): string {
 
     return `${missingLines.join(lineEnding)}${lineEnding}${lineEnding}${text}`;
 }
+
+const ENDPOINT_COMMENT_REGEX = /\[endpoint=.*\]/;
+
+/**
+ * Extracts `# [endpoint=...]` comment lines from a cell's text.
+ */
+export function extractEndpointLines(text: string): string[] {
+    if (!text) {
+        return [];
+    }
+
+    return text
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.startsWith("#") && ENDPOINT_COMMENT_REGEX.test(line));
+}

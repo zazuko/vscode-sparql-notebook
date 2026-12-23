@@ -3,6 +3,7 @@ import { PrefixMap } from "../model/prefix-map";
 import {
     convertPrefixDeclarations,
     ensureDefaultShaclPrefixes,
+    extractEndpointLines,
     extractPrefixesFromText,
     formatPrefixDeclarations,
     getInitialPrefixesForCell,
@@ -102,40 +103,53 @@ export class NotebookPrefixTracker implements vscode.Disposable {
         const config = vscode.workspace.getConfiguration("sparqlbook");
         const preservePrefixes = config.get<boolean>("preservePrefixes", true);
 
-        if (preservePrefixes) {
-            const existingPrefixes = this.#notebookPrefixes.has(event.notebook.uri.toString())
+        const existingPrefixes = preservePrefixes
+            ? (this.#notebookPrefixes.has(event.notebook.uri.toString())
                 ? this.getPrefixes(event.notebook)
-                : this.updateFromNotebook(event.notebook);
+                : this.updateFromNotebook(event.notebook))
+            : {};
 
-            const edit = new vscode.WorkspaceEdit();
-            let hasEdits = false;
+        const edit = new vscode.WorkspaceEdit();
+        let hasEdits = false;
 
-            for (const change of event.contentChanges) {
-                for (const cell of change.addedCells) {
-                    if (
-                        cell.kind === vscode.NotebookCellKind.Code &&
-                        SUPPORTED_CELL_LANGUAGES.has(cell.document.languageId) &&
-                        cell.document.getText().trim() === ""
-                    ) {
+        for (const change of event.contentChanges) {
+            for (const cell of change.addedCells) {
+                if (
+                    cell.kind === vscode.NotebookCellKind.Code &&
+                    SUPPORTED_CELL_LANGUAGES.has(cell.document.languageId) &&
+                    cell.document.getText().trim() === ""
+                ) {
+                    const previousCell = this.#findPreviousCodeCell(event.notebook, cell.index);
+                    const endpointLines = previousCell
+                        ? extractEndpointLines(previousCell.document.getText())
+                        : [];
+                    const endpointBlock = endpointLines.length > 0
+                        ? `${endpointLines.join("\n")}\n\n`
+                        : "";
+
+                    let prefixBlock = "";
+                    if (preservePrefixes) {
                         const cellPrefixes = getInitialPrefixesForCell(
                             existingPrefixes,
                             cell.document.languageId
                         );
-                        const prefixBlock = formatPrefixDeclarations(
+                        prefixBlock = formatPrefixDeclarations(
                             cellPrefixes,
                             cell.document.languageId
                         );
-                        if (prefixBlock) {
-                            edit.insert(cell.document.uri, new vscode.Position(0, 0), prefixBlock);
-                            hasEdits = true;
-                        }
+                    }
+
+                    const initialContent = `${endpointBlock}${prefixBlock}`;
+                    if (initialContent) {
+                        edit.insert(cell.document.uri, new vscode.Position(0, 0), initialContent);
+                        hasEdits = true;
                     }
                 }
             }
+        }
 
-            if (hasEdits) {
-                await vscode.workspace.applyEdit(edit);
-            }
+        if (hasEdits) {
+            await vscode.workspace.applyEdit(edit);
         }
 
         this.updateFromNotebook(event.notebook);
@@ -217,6 +231,19 @@ export class NotebookPrefixTracker implements vscode.Disposable {
         if (notebook) {
             this.updateFromNotebook(notebook);
         }
+    }
+
+    #findPreviousCodeCell(notebook: vscode.NotebookDocument, cellIndex: number): vscode.NotebookCell | undefined {
+        for (let i = cellIndex - 1; i >= 0; i--) {
+            const candidate = notebook.cellAt(i);
+            if (
+                candidate.kind === vscode.NotebookCellKind.Code &&
+                SUPPORTED_CELL_LANGUAGES.has(candidate.document.languageId)
+            ) {
+                return candidate;
+            }
+        }
+        return undefined;
     }
 
     #isSupportedNotebook(notebook: vscode.NotebookDocument): boolean {

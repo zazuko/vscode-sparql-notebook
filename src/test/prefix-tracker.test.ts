@@ -3,6 +3,7 @@ import {
     convertPrefixDeclarations,
     DEFAULT_SHACL_PREFIXES,
     ensureDefaultShaclPrefixes,
+    extractEndpointLines,
     extractPrefixesFromText,
     formatPrefixDeclarations,
     getInitialPrefixesForCell,
@@ -156,5 +157,22 @@ suite("Prefix Utils Test Suite", () => {
                 ":MyShape a sh:NodeShape ."
             ].join("\n")
         );
+    });
+
+    test("Extracts endpoint definition comment lines from a cell", () => {
+        const text = [
+            "  # [endpoint=https://example.org/sparql]",
+            "# [endpoint=../data/local.ttl]",
+            "# regular comment",
+            "PREFIX ex: <http://example.org/>",
+            "SELECT * WHERE { ?s ?p ?o }"
+        ].join("\n");
+
+        assert.deepStrictEqual(extractEndpointLines(text), [
+            "# [endpoint=https://example.org/sparql]",
+            "# [endpoint=../data/local.ttl]"
+        ]);
+
+        assert.deepStrictEqual(extractEndpointLines("SELECT * WHERE { ?s ?p ?o }"), []);
     });
 });
