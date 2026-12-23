@@ -23,20 +23,34 @@ export function isPathWithinDirectory(baseDir: string, targetPath: string): bool
 
     try {
         const realBase = fs.existsSync(resolvedBase) ? fs.realpathSync(resolvedBase) : resolvedBase;
-        if (fs.existsSync(resolvedTarget)) {
-            const realTarget = fs.realpathSync(resolvedTarget);
-            return isLexicallyWithin(realBase, realTarget);
-        }
-        const parentDir = path.dirname(resolvedTarget);
-        if (fs.existsSync(parentDir)) {
-            const realParent = fs.realpathSync(parentDir);
-            return isLexicallyWithin(realBase, realParent);
+        let current = resolvedTarget;
+
+        while (true) {
+            let exists = false;
+            try {
+                fs.lstatSync(current);
+                exists = true;
+            } catch (err: unknown) {
+                const code = (err as NodeJS.ErrnoException)?.code;
+                if (code !== 'ENOENT') {
+                    return false;
+                }
+            }
+
+            if (exists) {
+                const realCurrent = fs.realpathSync(current);
+                return isLexicallyWithin(realBase, realCurrent);
+            }
+
+            const parent = path.dirname(current);
+            if (parent === current) {
+                return false;
+            }
+            current = parent;
         }
     } catch {
         return false;
     }
-
-    return true;
 }
 
 /**

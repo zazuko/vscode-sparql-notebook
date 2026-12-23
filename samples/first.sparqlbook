@@ -195,7 +195,7 @@ WHERE {
     	}
         ?observationSet <https://cube.link/observation> ?observation .
 		?observation blv:internet-publication ?publicationDate .
-      FILTER (?publicationDate >= "2023-12-11"^^xsd:date && ?publicationDate <= "2023-12-17"^^xsd:date)
+      FILTER (?publicationDate >= "2023-10-11"^^xsd:date && ?publicationDate <= "2023-12-17"^^xsd:date)
     } ORDER BY desc(?publicationDate)
   }
   ?observation blv:internet-publication ?publicationDate ;

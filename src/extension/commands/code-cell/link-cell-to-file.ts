@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import * as path from 'path';
+import { resolveSafeNotebookPath } from "../../notebook/path-security";
 
 export async function linkCellToFile(cell: vscode.NotebookCell) {
     const activeNotebook = cell.notebook;
@@ -68,20 +69,24 @@ async function selectExistingFile(cell: vscode.NotebookCell, _activeNotebook: vs
             return;
         }
         try {
-            const relativeFilePath = path.relative(path.dirname(activeNotebook.uri.fsPath), filePath).replace(/\\/g, '/');
-            const notebookFilePath = activeNotebook.uri.fsPath;
-            const notebookFilename = path.basename(activeNotebook.uri.fsPath);
-            const notebookPathWithoutFilename = notebookFilePath.replace(new RegExp(`${notebookFilename}$`), '');
-            const fileContent = await vscode.workspace.fs.readFile(vscode.Uri.file(notebookPathWithoutFilename + relativeFilePath));
+            const notebookDirPath = path.dirname(activeNotebook.uri.fsPath);
+            const relativeFilePath = path.relative(notebookDirPath, filePath).replace(/\\/g, '/');
+            const resolvedFilePath = resolveSafeNotebookPath(activeNotebook.uri, relativeFilePath);
+            if (!resolvedFilePath) {
+                vscode.window.showErrorMessage(`Blocked linking file outside workspace/notebook directory: ${filePath}`);
+                return;
+            }
+            const safeRelativePath = path.relative(notebookDirPath, resolvedFilePath).replace(/\\/g, '/');
+            const fileContent = await vscode.workspace.fs.readFile(vscode.Uri.file(resolvedFilePath));
 
             // Determine language based on file extension
-            const ext = path.extname(filePath).toLowerCase();
+            const ext = path.extname(resolvedFilePath).toLowerCase();
             const languageId = (ext === '.shacl' || ext === '.ttl') ? 'shacl' : 'sparql';
 
-            const newCell = new vscode.NotebookCellData(vscode.NotebookCellKind.Code, `# from file ${relativeFilePath}\n${(await fileContent).toString()}`, languageId);
+            const newCell = new vscode.NotebookCellData(vscode.NotebookCellKind.Code, `# from file ${safeRelativePath}\n${fileContent.toString()}`, languageId);
 
             newCell.metadata = {
-                file: relativeFilePath
+                file: safeRelativePath
             };
             // Logic to add the notebook cell using the fileContent
             const notebookEdit = vscode.NotebookEdit.replaceCells(new vscode.NotebookRange(cell.index, cell.index + 1), [newCell]);
@@ -129,16 +134,23 @@ async function createNewFile(cell: vscode.NotebookCell, activeNotebook: vscode.N
     }
 
     try {
-        const initialContent = Buffer.from('# SPARQL Query\n');
-        await vscode.workspace.fs.writeFile(newFileUri, initialContent);
-
-        // Calculate relative path for the cell metadata
+        // Calculate relative path for the cell metadata and validate workspace/notebook root
         const notebookDirPath = path.dirname(activeNotebook.uri.fsPath);
         const relativeCellContentFilePath = path.relative(notebookDirPath, newFileUri.fsPath).replace(/\\/g, '/');
+        const resolvedFilePath = resolveSafeNotebookPath(activeNotebook.uri, relativeCellContentFilePath);
+        if (!resolvedFilePath) {
+            vscode.window.showErrorMessage(`Blocked creating linked file outside workspace/notebook directory: ${newFileUri.fsPath}`);
+            return;
+        }
+        const safeRelativePath = path.relative(notebookDirPath, resolvedFilePath).replace(/\\/g, '/');
+
+        const initialContent = Buffer.from('# SPARQL Query\n');
+        await vscode.workspace.fs.writeFile(vscode.Uri.file(resolvedFilePath), initialContent);
+
         const cellLangageLabel = cell.document.languageId;
-        const newCell = new vscode.NotebookCellData(vscode.NotebookCellKind.Code, `# from file ${relativeCellContentFilePath}\n# ${cellLangageLabel}\n`, cell.document.languageId);
+        const newCell = new vscode.NotebookCellData(vscode.NotebookCellKind.Code, `# from file ${safeRelativePath}\n# ${cellLangageLabel}\n`, cell.document.languageId);
         newCell.metadata = {
-            file: relativeCellContentFilePath
+            file: safeRelativePath
         };
 
         const notebookEdit = vscode.NotebookEdit.replaceCells(new vscode.NotebookRange(cell.index, cell.index + 1), [newCell]);

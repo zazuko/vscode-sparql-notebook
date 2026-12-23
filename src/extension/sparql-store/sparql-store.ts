@@ -34,7 +34,7 @@ export class SparqlStore {
     }
 
     setQueryOptions(options: Partial<QueryOptions>) {
-        this.#queryOptions = { ...this.setQueryOptions, ...options };
+        this.#queryOptions = { ...this.#queryOptions, ...options };
     }
 
     /**

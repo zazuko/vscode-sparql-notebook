@@ -1,4 +1,4 @@
-import { NotebookCell, NotebookCellExecution } from 'vscode';
+import { NotebookCell, NotebookCellExecution, workspace } from 'vscode';
 import { SparqlNotebookCell } from './sparql-notebook-cell';
 import { SparqlQueryHandler } from '../sparql-query-handler/sparql-query-handler';
 import { SelectQueryHandler } from '../sparql-query-handler/select-query-handler';
@@ -34,6 +34,14 @@ export class NotebookCellExecutor {
      * @param execution - The cell execution context
      */
     async executeCell(nbCell: NotebookCell, execution: NotebookCellExecution): Promise<void> {
+        if (!workspace.isTrusted) {
+            execution.replaceOutput([
+                writeError('SPARQL/SHACL execution is disabled in untrusted workspaces.')
+            ]);
+            execution.end(false, Date.now());
+            return;
+        }
+
         const sparqlCell = new SparqlNotebookCell(nbCell);
         const languageId = nbCell.document.languageId;
 
