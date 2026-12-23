@@ -1,92 +1,244 @@
-[
+version = 2
+
+[[cells]]
+kind = 1
+language = "markdown"
+value = '''
+# Use a local RDF file to query
+
+## Right click a ttl, nt, or rdf (rdf/xml) file
+
+And select `Sparql Notebook: Use File as Store` and run the queries. '''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+
+PREFIX schema: <http://schema.org/>
+PREFIX blv: <https://agriculture.ld.admin.ch/fsvo/animal-disease/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?publicationDate ?canton ?municipality ?animalSpecie ?epidemic ?epidemicGroup ?animalGroup (sum(?count) as ?sum)
+WHERE {
   {
-    "kind": 1,
-    "language": "markdown",
-    "value": "# Use a local RDF file to query\n\n## Right click a ttl, nt, or rdf (rdf/xml) file\n\nAnd select `Sparql Notebook: Use File as Store` and run the queries. ",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "\nPREFIX schema: <http://schema.org/>\nPREFIX blv: <https://agriculture.ld.admin.ch/fsvo/animal-disease/>\nPREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n\nSELECT ?publicationDate ?canton ?municipality ?animalSpecie ?epidemic ?epidemicGroup ?animalGroup (sum(?count) as ?sum)\nWHERE {\n  {\n    SELECT ?observation where {\n    \t{\n      \t\tSELECT ?observationSet  where {\n    \t\t\tBIND (<https://agriculture.ld.admin.ch/fsvo/animal-disease> as ?cube)\n\t\t\t\t?cube <https://cube.link/observationSet> ?observationSet .\n      \t\t} LIMIT 1\n    \t}\n        ?observationSet <https://cube.link/observation> ?observation .\n\t\t?observation blv:internet-publication ?publicationDate .\n      FILTER (?publicationDate >= \"2023-12-11\"^^xsd:date && ?publicationDate <= \"2023-12-17\"^^xsd:date)\n    } ORDER BY desc(?publicationDate)\n  }\n  ?observation blv:internet-publication ?publicationDate ;\n               blv:animal-specie/schema:name ?animalSpecie ;\n               blv:animal-specie/skos:broader/schema:name ?animalGroup ;\n               blv:epidemics/schema:name ?epidemic ;\n               blv:epidemics/skos:broader/schema:name ?epidemicGroup ;\n               schema:containedInPlace/schema:name ?municipality .\n OPTIONAL {\n  ?observation schema:containedInPlace/schema:containedInPlace ?cantonIri .\n  ?cantonIri a <https://schema.ld.admin.ch/Canton> ;\n             schema:alternateName ?canton .\n }\n BIND (1 as ?count)\n\n FILTER(langMatches(lang(?animalSpecie), \"de\"))\n FILTER(langMatches(lang(?animalGroup), \"de\"))\n FILTER(langMatches(lang(?epidemic), \"de\"))\n FILTER(langMatches(lang(?epidemicGroup), \"de\"))\n} GROUP BY ?publicationDate ?canton ?municipality ?animalSpecie ?epidemic ?epidemicGroup ?animalGroup ?count ORDER BY ?publicationDate ?canton",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# [endpoint=https://lindas.admin.ch/query]\n# [endpoint=https://lindas.admin.ch/query]\n\nPREFIX schema: <http://schema.org/>\nPREFIX blv: <https://agriculture.ld.admin.ch/fsvo/animal-disease/>\nPREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n\nSELECT ?publicationDate ?canton ?municipality ?animalSpecie ?epidemic ?epidemicGroup ?animalGroup (sum(?count) as ?sum)\nWHERE {\n  {\n    SELECT ?observation where {\n    \t{\n      \t\tSELECT ?observationSet  where {\n    \t\t\tBIND (<https://agriculture.ld.admin.ch/fsvo/animal-disease> as ?cube)\n\t\t\t\t?cube <https://cube.link/observationSet> ?observationSet .\n      \t\t} LIMIT 1\n    \t}\n        ?observationSet <https://cube.link/observation> ?observation .\n\t\t?observation blv:internet-publication ?publicationDate .\n      FILTER (?publicationDate >= \"2023-12-11\"^^xsd:date && ?publicationDate <= \"2023-12-17\"^^xsd:date)\n    } ORDER BY desc(?publicationDate)\n  }\n  ?observation blv:internet-publication ?publicationDate ;\n               blv:animal-specie/schema:name ?animalSpecie ;\n               blv:animal-specie/skos:broader/schema:name ?animalGroup ;\n               blv:epidemics/schema:name ?epidemic ;\n               blv:epidemics/skos:broader/schema:name ?epidemicGroup ;\n               schema:containedInPlace/schema:name ?municipality .\n OPTIONAL {\n  ?observation schema:containedInPlace/schema:containedInPlace ?cantonIri .\n  ?cantonIri a <https://schema.ld.admin.ch/Canton> ;\n             schema:alternateName ?canton .\n }\n BIND (1 as ?count)\n\n FILTER(langMatches(lang(?animalSpecie), \"de\"))\n FILTER(langMatches(lang(?animalGroup), \"de\"))\n FILTER(langMatches(lang(?epidemic), \"de\"))\n FILTER(langMatches(lang(?epidemicGroup), \"de\"))\n} GROUP BY ?publicationDate ?canton ?municipality ?animalSpecie ?epidemic ?epidemicGroup ?animalGroup ?count ORDER BY ?publicationDate ?canton\n",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# [endpoint=https://lindas.admin.ch/query]\n\nPREFIX schema: <http://schema.org/>\nPREFIX blv: <https://agriculture.ld.admin.ch/fsvo/animal-disease/>\nPREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n\nSELECT ?publicationDate ?canton ?municipality ?animalSpecie ?epidemic ?epidemicGroup ?animalGroup (sum(?count) as ?sum)\nWHERE {\n  {\n    SELECT ?observation where {\n    \t{\n      \t\tSELECT ?observationSet  where {\n    \t\t\tBIND (<https://agriculture.ld.admin.ch/fsvo/animal-disease> as ?cube)\n\t\t\t\t?cube <https://cube.link/observationSet> ?observationSet .\n      \t\t} LIMIT 1\n    \t}\n        ?observationSet <https://cube.link/observation> ?observation .\n\t\t?observation blv:internet-publication ?publicationDate .\n      FILTER (?publicationDate >= \"2023-12-11\"^^xsd:date && ?publicationDate <= \"2023-12-17\"^^xsd:date)\n    } ORDER BY desc(?publicationDate)\n  }\n  ?observation blv:internet-publication ?publicationDate ;\n               blv:animal-specie/schema:name ?animalSpecie ;\n               blv:animal-specie/skos:broader/schema:name ?animalGroup ;\n               blv:epidemics/schema:name ?epidemic ;\n               blv:epidemics/skos:broader/schema:name ?epidemicGroup ;\n               schema:containedInPlace/schema:name ?municipality .\n OPTIONAL {\n  ?observation schema:containedInPlace/schema:containedInPlace ?cantonIri .\n  ?cantonIri a <https://schema.ld.admin.ch/Canton> ;\n             schema:alternateName ?canton .\n }\n BIND (1 as ?count)\n\n FILTER(langMatches(lang(?animalSpecie), \"de\"))\n FILTER(langMatches(lang(?animalGroup), \"de\"))\n FILTER(langMatches(lang(?epidemic), \"de\"))\n FILTER(langMatches(lang(?epidemicGroup), \"de\"))\n} GROUP BY ?publicationDate ?canton ?municipality ?animalSpecie ?epidemic ?epidemicGroup ?animalGroup ?count ORDER BY ?publicationDate ?canton",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "PREFIX schema: <http://schema.org/>\n\nASK WHERE {\n    BIND(<https://politics.ld.admin.ch/person/1257> as ?person) \n    ?person schema:name ?name .\n} ",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "CONSTRUCT {\n    ?s ?p ?o .\n} WHERE {\n    BIND(<https://agriculture.ld.admin.ch/fsvo/animal-disease> as ?s)\n    ?s ?p ?o .\n} ",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# from file new-cell-file/test2.rq\n#[endpoint=https://int.lindas.admin.ch/query]\n# cool\nDESCRIBE <https://agriculture.ld.admin.ch/fsvo/animal-disease>",
-    "metadata": {
-      "file": "new-cell-file/test2.rq"
-    }
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# [endpoint=./rdf/a.ttl]\n\nDESCRIBE <http://example.org/A>",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# from file new-query/query.sparql\n# SPARQL Query\n\n\nfooo\n",
-    "metadata": {
-      "file": "new-query/query.sparql"
-    }
-  },
-  {
-    "kind": 2,
-    "language": "shacl",
-    "value": "# from file shacl/2.ttl\nadsf",
-    "metadata": {
-      "file": "shacl/2.ttl"
-    }
-  },
-  {
-    "kind": 2,
-    "language": "shacl",
-    "value": "# from file shacl/shape.ttl\nnew shape asdfa",
-    "metadata": {
-      "file": "shacl/shape.ttl"
-    }
-  },
-  {
-    "kind": 2,
-    "language": "shacl",
-    "value": "# from file shacl/new1.ttl\n# SPARQL Query\nfasdfadsfasdfasdfads",
-    "metadata": {
-      "file": "shacl/new1.ttl"
-    }
-  },
-  {
-    "kind": 2,
-    "language": "shacl",
-    "value": "# from file shacl/2.ttl\nadsf",
-    "metadata": {
-      "file": "shacl/2.ttl"
-    }
+    SELECT ?observation where {
+    	{
+      		SELECT ?observationSet  where {
+    			BIND (<https://agriculture.ld.admin.ch/fsvo/animal-disease> as ?cube)
+				?cube <https://cube.link/observationSet> ?observationSet .
+      		} LIMIT 1
+    	}
+        ?observationSet <https://cube.link/observation> ?observation .
+		?observation blv:internet-publication ?publicationDate .
+      FILTER (?publicationDate >= "2023-12-11"^^xsd:date && ?publicationDate <= "2023-12-17"^^xsd:date)
+    } ORDER BY desc(?publicationDate)
   }
-]
+  ?observation blv:internet-publication ?publicationDate ;
+               blv:animal-specie/schema:name ?animalSpecie ;
+               blv:animal-specie/skos:broader/schema:name ?animalGroup ;
+               blv:epidemics/schema:name ?epidemic ;
+               blv:epidemics/skos:broader/schema:name ?epidemicGroup ;
+               schema:containedInPlace/schema:name ?municipality .
+ OPTIONAL {
+  ?observation schema:containedInPlace/schema:containedInPlace ?cantonIri .
+  ?cantonIri a <https://schema.ld.admin.ch/Canton> ;
+             schema:alternateName ?canton .
+ }
+ BIND (1 as ?count)
+
+ FILTER(langMatches(lang(?animalSpecie), "de"))
+ FILTER(langMatches(lang(?animalGroup), "de"))
+ FILTER(langMatches(lang(?epidemic), "de"))
+ FILTER(langMatches(lang(?epidemicGroup), "de"))
+} GROUP BY ?publicationDate ?canton ?municipality ?animalSpecie ?epidemic ?epidemicGroup ?animalGroup ?count ORDER BY ?publicationDate ?canton'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# [endpoint=https://lindas.admin.ch/query]
+# [endpoint=https://lindas.admin.ch/query]
+
+PREFIX schema: <http://schema.org/>
+PREFIX blv: <https://agriculture.ld.admin.ch/fsvo/animal-disease/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?publicationDate ?canton ?municipality ?animalSpecie ?epidemic ?epidemicGroup ?animalGroup (sum(?count) as ?sum)
+WHERE {
+  {
+    SELECT ?observation where {
+    	{
+      		SELECT ?observationSet  where {
+    			BIND (<https://agriculture.ld.admin.ch/fsvo/animal-disease> as ?cube)
+				?cube <https://cube.link/observationSet> ?observationSet .
+      		} LIMIT 1
+    	}
+        ?observationSet <https://cube.link/observation> ?observation .
+		?observation blv:internet-publication ?publicationDate .
+      FILTER (?publicationDate >= "2023-12-11"^^xsd:date && ?publicationDate <= "2023-12-17"^^xsd:date)
+    } ORDER BY desc(?publicationDate)
+  }
+  ?observation blv:internet-publication ?publicationDate ;
+               blv:animal-specie/schema:name ?animalSpecie ;
+               blv:animal-specie/skos:broader/schema:name ?animalGroup ;
+               blv:epidemics/schema:name ?epidemic ;
+               blv:epidemics/skos:broader/schema:name ?epidemicGroup ;
+               schema:containedInPlace/schema:name ?municipality .
+ OPTIONAL {
+  ?observation schema:containedInPlace/schema:containedInPlace ?cantonIri .
+  ?cantonIri a <https://schema.ld.admin.ch/Canton> ;
+             schema:alternateName ?canton .
+ }
+ BIND (1 as ?count)
+
+ FILTER(langMatches(lang(?animalSpecie), "de"))
+ FILTER(langMatches(lang(?animalGroup), "de"))
+ FILTER(langMatches(lang(?epidemic), "de"))
+ FILTER(langMatches(lang(?epidemicGroup), "de"))
+} GROUP BY ?publicationDate ?canton ?municipality ?animalSpecie ?epidemic ?epidemicGroup ?animalGroup ?count ORDER BY ?publicationDate ?canton
+'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# [endpoint=https://lindas.admin.ch/query]
+
+PREFIX schema: <http://schema.org/>
+PREFIX blv: <https://agriculture.ld.admin.ch/fsvo/animal-disease/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?publicationDate ?canton ?municipality ?animalSpecie ?epidemic ?epidemicGroup ?animalGroup (sum(?count) as ?sum)
+WHERE {
+  {
+    SELECT ?observation where {
+    	{
+      		SELECT ?observationSet  where {
+    			BIND (<https://agriculture.ld.admin.ch/fsvo/animal-disease> as ?cube)
+				?cube <https://cube.link/observationSet> ?observationSet .
+      		} LIMIT 1
+    	}
+        ?observationSet <https://cube.link/observation> ?observation .
+		?observation blv:internet-publication ?publicationDate .
+      FILTER (?publicationDate >= "2023-12-11"^^xsd:date && ?publicationDate <= "2023-12-17"^^xsd:date)
+    } ORDER BY desc(?publicationDate)
+  }
+  ?observation blv:internet-publication ?publicationDate ;
+               blv:animal-specie/schema:name ?animalSpecie ;
+               blv:animal-specie/skos:broader/schema:name ?animalGroup ;
+               blv:epidemics/schema:name ?epidemic ;
+               blv:epidemics/skos:broader/schema:name ?epidemicGroup ;
+               schema:containedInPlace/schema:name ?municipality .
+ OPTIONAL {
+  ?observation schema:containedInPlace/schema:containedInPlace ?cantonIri .
+  ?cantonIri a <https://schema.ld.admin.ch/Canton> ;
+             schema:alternateName ?canton .
+ }
+ BIND (1 as ?count)
+
+ FILTER(langMatches(lang(?animalSpecie), "de"))
+ FILTER(langMatches(lang(?animalGroup), "de"))
+ FILTER(langMatches(lang(?epidemic), "de"))
+ FILTER(langMatches(lang(?epidemicGroup), "de"))
+} GROUP BY ?publicationDate ?canton ?municipality ?animalSpecie ?epidemic ?epidemicGroup ?animalGroup ?count ORDER BY ?publicationDate ?canton'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+PREFIX schema: <http://schema.org/>
+
+ASK WHERE {
+    BIND(<https://politics.ld.admin.ch/person/1257> as ?person) 
+    ?person schema:name ?name .
+} '''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+CONSTRUCT {
+    ?s ?p ?o .
+} WHERE {
+    BIND(<https://agriculture.ld.admin.ch/fsvo/animal-disease> as ?s)
+    ?s ?p ?o .
+} '''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# from file new-cell-file/test2.rq
+#[endpoint=https://int.lindas.admin.ch/query]
+# cool
+DESCRIBE <https://agriculture.ld.admin.ch/fsvo/animal-disease>'''
+
+[cells.metadata]
+file = "new-cell-file/test2.rq"
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# [endpoint=./rdf/a.ttl]
+
+DESCRIBE <http://example.org/A>'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# from file new-query/query.sparql
+# SPARQL Query
+
+
+fooo
+'''
+
+[cells.metadata]
+file = "new-query/query.sparql"
+
+[[cells]]
+kind = 2
+language = "shacl"
+value = '''
+# from file shacl/2.ttl
+adsf'''
+
+[cells.metadata]
+file = "shacl/2.ttl"
+
+[[cells]]
+kind = 2
+language = "shacl"
+value = '''
+# from file shacl/shape.ttl
+new shape asdfa'''
+
+[cells.metadata]
+file = "shacl/shape.ttl"
+
+[[cells]]
+kind = 2
+language = "shacl"
+value = '''
+# from file shacl/new1.ttl
+# SPARQL Query
+fasdfadsfasdfasdfads'''
+
+[cells.metadata]
+file = "shacl/new1.ttl"
+
+[[cells]]
+kind = 2
+language = "shacl"
+value = '''
+# from file shacl/2.ttl
+adsf'''
+
+[cells.metadata]
+file = "shacl/2.ttl"

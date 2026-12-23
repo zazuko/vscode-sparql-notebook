@@ -1,14 +1,41 @@
-[
-  {
-    "kind": 1,
-    "language": "markdown",
-    "value": "# Using FROM clause yields 'Unknown query type' #74\n\n## Error\nSPARQL error: Unknown query type\n\n## Cause\nThe notebook tries to guess the query type in order to set the HTTP ACCEPT header. Because some stores return a SPO SPARQL JSON result for construct queries and we want turtle.\n\nThe notebook ignores comment and empty lines, so the first non-empty line should be a construct, select, ask, or describe.\n\nThis test is not enough. \n\n## Solution\n\nAt the moment we don't want to parse the query with SPARQLjs. To be store / sparql flavour agnostic. \n",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "PREFIX cube: <https://cube.link/>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\n\nselect *\nfrom <https://lindas.admin.ch/foen/cube>\nWHERE  \n{ \n    BIND(<https://environment.ld.admin.ch/foen/ubd000502/1> AS ?cube)\n    ?cube  rdf:type  cube:Cube\n}\n",
-    "metadata": {}
-  }
-]
+version = 2
+
+[[cells]]
+kind = 1
+language = "markdown"
+value = '''
+# Using FROM clause yields 'Unknown query type' #74
+
+## Error
+SPARQL error: Unknown query type
+
+## Cause
+The notebook tries to guess the query type in order to set the HTTP ACCEPT header. Because some stores return a SPO SPARQL JSON result for construct queries and we want turtle.
+
+The notebook ignores comment and empty lines, so the first non-empty line should be a construct, select, ask, or describe.
+
+This test is not enough. 
+
+## Solution
+
+At the moment we don't want to parse the query with SPARQLjs. To be store / sparql flavour agnostic. 
+'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = """
+PREFIX cube: <https://cube.link/>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+
+select *
+from <https://lindas.admin.ch/foen/cube>
+WHERE  
+{ 
+    BIND(<https://environment.ld.admin.ch/foen/ubd000502/1> AS ?cube)
+    ?cube  rdf:type  cube:Cube
+}
+# '''
+
+# foo bar ""\"
+hä\""""
