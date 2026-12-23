@@ -1,5 +1,6 @@
-import { WebviewPanel, ExtensionContext, ViewColumn, window, Uri, TreeItemCollapsibleState } from "vscode";
+import { Disposable, WebviewPanel, ExtensionContext, ViewColumn, window, Uri, TreeItemCollapsibleState } from "vscode";
 
+import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 
@@ -36,6 +37,7 @@ function sanitizeConnectionUpdate(data: unknown) {
 
 export class EndpointEditorPanel {
     #panel: WebviewPanel | undefined;
+    #messageSubscription: Disposable | undefined;
     #context: ExtensionContext;
     #connectionsSidepanel: EndpointConnectionTreeDataProvider;
     #sparqlNotebookCellStatusBarItemProvider: SparqlNotebookCellStatusBarItemProvider;
@@ -76,11 +78,13 @@ export class EndpointEditorPanel {
 
 
         this.#panel.onDidDispose(() => {
+            this.#messageSubscription?.dispose();
+            this.#messageSubscription = undefined;
             this.#panel = undefined;
         }, null, this.#context.subscriptions);
 
         // Register the webview message handler here so it is always attached to the correct panel
-        this.#panel.webview.onDidReceiveMessage(async (message: unknown) => {
+        this.#messageSubscription = this.#panel.webview.onDidReceiveMessage(async (message: unknown) => {
             if (!message || typeof message !== 'object') {
                 return;
             }
@@ -151,10 +155,22 @@ export class EndpointEditorPanel {
             return `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none';"></head><body><h1>Could not load Angular app</h1><pre>${errorText}</pre></body></html>`;
         }
 
+        const nonce = crypto.randomBytes(16).toString('base64');
+
+        // Remove any <base> tag (blocked by CSP base-uri 'none')
+        indexHtml = indexHtml.replace(/<base\b[^>]*>/gi, '');
+
+        // Inject CSP nonce for Angular's CSP_NONCE token
+        if (indexHtml.includes('__CSP_NONCE__')) {
+            indexHtml = indexHtml.replace(/__CSP_NONCE__/g, nonce);
+        } else {
+            indexHtml = indexHtml.replace(/<app-root\b([^>]*)>/i, `<app-root$1 ngCspNonce="${nonce}">`);
+        }
+
         const csp = [
             "default-src 'none'",
-            `script-src ${panel.webview.cspSource}`,
-            `style-src ${panel.webview.cspSource} 'unsafe-inline'`,
+            `script-src 'nonce-${nonce}' ${panel.webview.cspSource}`,
+            `style-src ${panel.webview.cspSource} 'nonce-${nonce}'`,
             `img-src ${panel.webview.cspSource} data:`,
             `font-src ${panel.webview.cspSource}`,
             "connect-src 'none'",
@@ -170,7 +186,13 @@ export class EndpointEditorPanel {
             indexHtml = `${cspMetaTag}\n${indexHtml}`;
         }
 
-        // Rewrite local resource URLs to webview URIs
+        // Attach nonce to script tags and rewrite local resource URLs to webview URIs
+        indexHtml = indexHtml.replace(/<script\b([^>]*)>/gi, (match, attrs: string) => {
+            if (/\bnonce=/i.test(attrs)) {
+                return match;
+            }
+            return `<script nonce="${nonce}"${attrs}>`;
+        });
         indexHtml = indexHtml.replace(/src="(.+?)"/g, (match, src: string) => {
             if (src.startsWith('http') || src.startsWith('data:')) {return match;}
             const resourceUri = panel.webview.asWebviewUri(Uri.file(path.join(appDistPath.fsPath, src)));

@@ -1,1 +1,47 @@
+.endpoint-header {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--vscode-editorWidget-border);
+  background: var(--vscode-editor-background);
+}
 
+.endpoint-title {
+  margin: 0;
+  font-size: 1.8rem;
+  color: var(--vscode-editor-foreground);
+  font-weight: 500;
+}
+
+.endpoint-details {
+  margin: 24px 0;
+}
+
+.endpoint-dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  align-items: center;
+}
+
+.endpoint-dt {
+  font-weight: 500;
+  color: var(--vscode-descriptionForeground);
+}
+
+.endpoint-dd {
+  margin: 0;
+  color: var(--vscode-editor-foreground);
+}
+
+.qlever-badge {
+  grid-column: 1 / -1;
+  color: var(--vscode-editor-foreground);
+  margin-top: 8px;
+
+  span {
+    font-weight: 500;
+  }
+}
+
+.edit-btn {
+  margin-left: 16px;
+}

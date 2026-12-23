@@ -1,71 +1,60 @@
-<section style="margin-top: 32px">
-  <form [formGroup]="form"
-    style="background: var(--vscode-editorWidget-background); border: 1px solid var(--vscode-panel-border); border-radius: 4px; box-shadow: none; padding: 24px 32px; display: flex; flex-direction: column; gap: 20px; font-family: var(--vscode-font-family);">
+<section class="config-edit-section">
+  <form [formGroup]="form">
     <fieldset>
-      <legend style="color: var(--vscode-titleBar-activeForeground); font-weight: 600; margin-bottom: 8px;">Read
-        Endpoint</legend>
-      <div style="display: flex; flex-direction: column; gap: 12px;">
-        <label
-          style="color: var(--vscode-foreground); font-size: 0.98em; display: flex; flex-direction: column; gap: 2px;">
+      <legend>Read Endpoint</legend>
+      <div class="fieldset-fields">
+        <label class="field-label">
           Name
-          <input type="text" formControlName="name"
-            style="background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 2px; padding: 4px 8px; font-size: 1em; outline: none;">
+          <input type="text" formControlName="name" class="text-input">
           @if (form.get('name')?.touched && form.get('name')?.invalid) {
-          <span style="color: var(--vscode-editorError-foreground); font-size: 0.95em; margin-top: 2px;">
+          <span class="validation-error">
             Name is required.
           </span>
           }
         </label>
-        <label
-          style="color: var(--vscode-foreground); font-size: 0.98em; display: flex; flex-direction: column; gap: 2px;">
+        <label class="field-label">
           Endpoint URL
-          <div style="display: flex; flex-direction: row; gap: 8px; align-items: center;">
+          <div class="url-input-row">
             <input type="text" formControlName="endpointURL" placeholder="https://... or file:///..."
-              style="flex: 1; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 2px; padding: 4px 8px; font-size: 1em; outline: none;">
+              class="text-input flex-grow">
             <button type="button" (click)="browseFile()" title="Select RDF File (Read-Only)">
               Browse File...
             </button>
           </div>
           @if (form.get('endpointURL')?.touched && form.get('endpointURL')?.hasError('required')) {
-          <span style="color: var(--vscode-editorError-foreground); font-size: 0.95em; margin-top: 2px;">
+          <span class="validation-error">
             Endpoint URL is required.
           </span>
           } @else if (form.get('endpointURL')?.touched && form.get('endpointURL')?.hasError('embeddedCredentials')) {
-          <span style="color: var(--vscode-editorError-foreground); font-size: 0.95em; margin-top: 2px;">
+          <span class="validation-error">
             Do not include username or password in the URL. Use the Username and Password fields below.
           </span>
           } @else if (form.get('endpointURL')?.touched && (form.get('endpointURL')?.hasError('invalidProtocol') || form.get('endpointURL')?.hasError('invalidUrl'))) {
-          <span style="color: var(--vscode-editorError-foreground); font-size: 0.95em; margin-top: 2px;">
+          <span class="validation-error">
             Enter a valid http://, https://, or file:/// URL.
           </span>
           }
         </label>
         @if (isFileEndpoint()) {
-        <div style="color: var(--vscode-descriptionForeground); font-size: 0.95em;">
+        <div class="info-hint">
           File endpoints are read-only.
         </div>
         } @else {
-        <label
-          style="color: var(--vscode-foreground); font-size: 0.98em; display: flex; flex-direction: column; gap: 2px;">
+        <label class="field-label">
           Username
-          <input type="text" formControlName="user"
-            style="background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 2px; padding: 4px 8px; font-size: 1em; outline: none;">
+          <input type="text" formControlName="user" class="text-input">
         </label>
-        <label
-          style="color: var(--vscode-foreground); font-size: 0.98em; display: flex; flex-direction: column; gap: 2px;">
+        <label class="field-label">
           Password
           @if(showPasswordInput()) {
-          <input type="password" formControlName="password" autofocus
-            style="background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 2px; padding: 4px 8px; font-size: 1em; outline: none;">
+          <input type="password" formControlName="password" autofocus class="text-input">
           } @else {
           <input type="password" value="********" (click)="showPasswordInput.set(true)"
-            style="background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 2px; padding: 4px 8px; font-size: 1em; outline: none; cursor: pointer;">
+            class="text-input masked-input">
           }
         </label>
-        <label
-          style="display: flex; flex-direction: row; align-items: center; gap: 8px; color: var(--vscode-foreground); font-size: 0.98em;">
-          <input type="checkbox" formControlName="isQLever"
-            style="margin: 0; accent-color: var(--vscode-checkbox-background);">
+        <label class="checkbox-label">
+          <input type="checkbox" formControlName="isQLever" class="checkbox-input">
           <span>Is this a QLever store?</span>
         </label>
         }
@@ -77,37 +66,32 @@
     @if (isQLever()) {
     <div class="write-endpoint-fieldset">
       <fieldset>
-        <legend style="color: var(--vscode-titleBar-activeForeground); font-weight: 600; margin-bottom: 8px;">Write
-          Endpoint</legend>
-        <div style="display: flex; flex-direction: column; gap: 12px;">
-          <label
-            style="color: var(--vscode-foreground); font-size: 0.98em; display: flex; flex-direction: column; gap: 2px;">
+        <legend>Write Endpoint</legend>
+        <div class="fieldset-fields">
+          <label class="field-label">
             Endpoint URL
-            <input type="text" formControlName="updateEndpointURL"
-              style="background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 2px; padding: 4px 8px; font-size: 1em; outline: none;">
+            <input type="text" formControlName="updateEndpointURL" class="text-input">
             @if (form.get('updateEndpointURL')?.touched && form.get('updateEndpointURL')?.hasError('embeddedCredentials')) {
-            <span style="color: var(--vscode-editorError-foreground); font-size: 0.95em; margin-top: 2px;">
+            <span class="validation-error">
               Do not include username or password in the URL. Use the authentication fields below.
             </span>
             }
           </label>
-          <label
-            style="color: var(--vscode-foreground); font-size: 0.98em; display: flex; flex-direction: column; gap: 2px;">
+          <label class="field-label">
             Access Token
             @if(showQleverUpdateToken()) {
-            <input type="password" formControlName="qleverUpdateToken" autofocus
-              style="background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 2px; padding: 4px 8px; font-size: 1em; outline: none;">
+            <input type="password" formControlName="qleverUpdateToken" autofocus class="text-input">
             @if (form.get('qleverUpdateToken')?.touched && form.get('qleverUpdateToken')?.invalid) {
-            <span style="color: var(--vscode-editorError-foreground); font-size: 0.95em; margin-top: 2px;">
+            <span class="validation-error">
               Access Token is required.
             </span>
             }
             } @else {
             <input type="password" value="********" (click)="showQleverUpdateToken.set(true)"
-              style="background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 2px; padding: 4px 8px; font-size: 1em; outline: none; cursor: pointer;">
+              class="text-input masked-input">
             }
           </label>
-          <div style="display: flex; flex-direction: row; justify-content: flex-end; gap: 8px; width: 100%;">
+          <div class="remove-btn-row">
             <button type="button" (click)="removeWriteEndpoint()" title="Remove Write Endpoint"
               class="remove-btn danger">
               <span aria-hidden="true">&minus;</span>
@@ -118,40 +102,32 @@
     </div>
     } @else {
     <div class="write-endpoint-fieldset">
-
       <fieldset>
-        <legend style="color: var(--vscode-titleBar-activeForeground); font-weight: 600; margin-bottom: 8px;">Write
-          Endpoint</legend>
-        <div style="display: flex; flex-direction: column; gap: 12px;">
-          <label
-            style="color: var(--vscode-foreground); font-size: 0.98em; display: flex; flex-direction: column; gap: 2px;">
+        <legend>Write Endpoint</legend>
+        <div class="fieldset-fields">
+          <label class="field-label">
             Endpoint URL
-            <input type="text" formControlName="updateEndpointURL"
-              style="background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 2px; padding: 4px 8px; font-size: 1em; outline: none;">
+            <input type="text" formControlName="updateEndpointURL" class="text-input">
             @if (form.get('updateEndpointURL')?.touched && form.get('updateEndpointURL')?.hasError('embeddedCredentials')) {
-            <span style="color: var(--vscode-editorError-foreground); font-size: 0.95em; margin-top: 2px;">
+            <span class="validation-error">
               Do not include username or password in the URL. Use the authentication fields below.
             </span>
             }
           </label>
-          <label
-            style="color: var(--vscode-foreground); font-size: 0.98em; display: flex; flex-direction: column; gap: 2px;">
+          <label class="field-label">
             Username
-            <input type="text" formControlName="updateUser"
-              style="background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 2px; padding: 4px 8px; font-size: 1em; outline: none;">
+            <input type="text" formControlName="updateUser" class="text-input">
           </label>
-          <label
-            style="color: var(--vscode-foreground); font-size: 0.98em; display: flex; flex-direction: column; gap: 2px;">
+          <label class="field-label">
             Password
             @if(showUpdatePassword()) {
-            <input type="password" formControlName="updatePassword" autofocus
-              style="background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 2px; padding: 4px 8px; font-size: 1em; outline: none;">
+            <input type="password" formControlName="updatePassword" autofocus class="text-input">
             } @else {
             <input type="password" value="********" (click)="showUpdatePassword.set(true)"
-              style="background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 2px; padding: 4px 8px; font-size: 1em; outline: none; cursor: pointer;">
+              class="text-input masked-input">
             }
           </label>
-          <div style="display: flex; flex-direction: row; justify-content: flex-end; gap: 8px; width: 100%;">
+          <div class="remove-btn-row">
             <button type="button" (click)="removeWriteEndpoint()" class="remove-btn danger"
               title="Remove Write Endpoint">
               <span aria-hidden="true">&minus;</span>
@@ -162,7 +138,7 @@
     </div>
     }
     } @else {
-    <div style="color: var(--vscode-descriptionForeground); font-size: 0.98em; margin-bottom: 8px;">
+    <div class="no-write-endpoint">
       No write endpoint configured
       <button type="button" (click)="addWriteEndpoint()">
         Add Write Endpoint
@@ -170,9 +146,8 @@
     </div>
     }
     }
-    <div style="display: flex; flex-direction: row; gap: 12px; margin-top: 16px;">
-      <button type="submit" [disabled]="form.invalid || !form.touched" (click)="saveConfig()"
-        [style.opacity]="form.invalid || !form.touched ? 0.6 : 1">
+    <div class="form-actions">
+      <button type="submit" class="save-btn" [disabled]="form.invalid || !form.touched" (click)="saveConfig()">
         Save
       </button>
       <button type="button" (click)="cancelEdit()">

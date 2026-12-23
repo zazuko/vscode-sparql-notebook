@@ -289,6 +289,6 @@
     }
   },
   "extensionDependencies": [
-    "vemonet.stardog-rdf-grammars"
+    "stardog-union.stardog-rdf-grammars"
   ]
 }
