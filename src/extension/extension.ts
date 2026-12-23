@@ -5,6 +5,7 @@ import { EndpointConnectionTreeDataProvider } from "./sparql-connection-menu/end
 
 import { SparqlNotebookSerializer, MarkdownNotebookSerializer } from "./notebook/file-io";
 import { backupLegacyNotebookIfNeeded, notifyLegacyBackupCreated } from "./notebook/file-io/legacy-notebook-backup";
+import { resolveSafeNotebookPath } from "./notebook/path-security";
 import { MarkdownNotebookController, markdownNotebookType } from "./notebook/markdown-notebook-controller";
 import { NotebookPrefixTracker } from "./notebook/notebook-prefix-tracker";
 
@@ -163,32 +164,31 @@ export async function activate(context: vscode.ExtensionContext) {
   // Register the onDidChangeNotebookDocument event
   context.subscriptions.push(vscode.workspace.onDidOpenNotebookDocument(notebookDocument => {
     // Check if the notebook is a SPARQL Notebook
-    if (notebookDocument.notebookType !== extensionId) {
+    if (notebookDocument.notebookType !== extensionId || !vscode.workspace.isTrusted) {
       return;
     }
     // reload the cells with external query file content
     // this have to be done here because we work with relative query file path
     // and the notebook path is not available in the deserializer
-    const notebookPath = notebookDocument.uri.fsPath;
-    const notebookDirectory = path.dirname(notebookPath);
+    const notebookDirectory = path.dirname(notebookDocument.uri.fsPath);
 
     // cells with a file metadata
     notebookDocument.getCells().filter(cell => cell.kind === vscode.NotebookCellKind.Code && cell.metadata["file"]).forEach(async cell => {
       const activeNotebook = cell.notebook;
 
       if (activeNotebook) {
-        const sparqlFilePath = cell.metadata['file'].replace(/\\/g, '/');
+        const rawFilePath = String(cell.metadata['file']);
+        const resolvedFilePath = resolveSafeNotebookPath(notebookDocument.uri, rawFilePath);
+        if (!resolvedFilePath) {
+          vscode.window.showErrorMessage(`Blocked reading file outside workspace/notebook directory: ${rawFilePath}`);
+          return;
+        }
+
+        const relativeSparqlFilePath = path.relative(notebookDirectory, resolvedFilePath).replace(/\\/g, '/');
 
         try {
-          let relativeSparqlFilePath = sparqlFilePath;
-          if (path.isAbsolute(sparqlFilePath)) {
-            relativeSparqlFilePath = path.relative(notebookDirectory, sparqlFilePath);
-            console.log('rel path', path.relative(notebookPath, sparqlFilePath));
-          }
-
-
-          const fileContent = await vscode.workspace.fs.readFile(vscode.Uri.file(path.join(notebookDirectory, relativeSparqlFilePath)));
-          const newCell = new vscode.NotebookCellData(vscode.NotebookCellKind.Code, `# from file ${relativeSparqlFilePath}\n${(await fileContent).toString()}`, cell.document.languageId);
+          const fileContent = await vscode.workspace.fs.readFile(vscode.Uri.file(resolvedFilePath));
+          const newCell = new vscode.NotebookCellData(vscode.NotebookCellKind.Code, `# from file ${relativeSparqlFilePath}\n${fileContent.toString()}`, cell.document.languageId);
 
           newCell.metadata = {
             file: relativeSparqlFilePath
@@ -200,7 +200,7 @@ export async function activate(context: vscode.ExtensionContext) {
           vscode.workspace.applyEdit(edit);
         } catch (error) {
           // Handle file read error
-          vscode.window.showErrorMessage(`Error reading file ${sparqlFilePath}: ${error}\n$Reset the file path for the cell. ${cell.index}`);
+          vscode.window.showErrorMessage(`Error reading file ${rawFilePath}: ${error}\n$Reset the file path for the cell. ${cell.index}`);
           console.error('Error reading file:', error);
         }
       }
@@ -221,31 +221,27 @@ export async function activate(context: vscode.ExtensionContext) {
 
   context.subscriptions.push(vscode.workspace.onDidSaveNotebookDocument(notebookDocument => {
     // Check if the notebook is a SPARQL Notebook
-    if (notebookDocument.notebookType !== extensionId) {
+    if (notebookDocument.notebookType !== extensionId || !vscode.workspace.isTrusted) {
       return;
     }
-    // write query files here 
-    const notebookPath = notebookDocument.uri.fsPath;
-    const notebookDirectory = path.dirname(notebookPath);
 
     // cells with a file metadata
     notebookDocument.getCells().filter(cell => cell.kind === vscode.NotebookCellKind.Code && cell.metadata["file"]).forEach(async cell => {
       const activeNotebook = cell.notebook;
       if (activeNotebook) {
-        const sparqlFilePath = cell.metadata["file"].replace(/\\/g, '/');
-        try {
-          let relativeSparqlFilePath = sparqlFilePath;
-          if (path.isAbsolute(sparqlFilePath)) {
-            relativeSparqlFilePath = path.relative(notebookDirectory, sparqlFilePath);
-          }
+        const rawFilePath = String(cell.metadata["file"]);
+        const resolvedFilePath = resolveSafeNotebookPath(notebookDocument.uri, rawFilePath);
+        if (!resolvedFilePath) {
+          vscode.window.showErrorMessage(`Blocked writing file outside workspace/notebook directory: ${rawFilePath}`);
+          return;
+        }
 
+        try {
           const sparqlQuery = cell.document.getText().replace(/^# from file.*[\r\n]/, '');
           const content = Buffer.from(sparqlQuery, 'utf-8');
-          await vscode.workspace.fs.writeFile(vscode.Uri.file(path.join(notebookDirectory, relativeSparqlFilePath)), content);
-
-
+          await vscode.workspace.fs.writeFile(vscode.Uri.file(resolvedFilePath), content);
         } catch (error) {
-          vscode.window.showErrorMessage(`Error writing file: ${sparqlFilePath}: ${error}`);
+          vscode.window.showErrorMessage(`Error writing file: ${rawFilePath}: ${error}`);
           console.error('Error writing file:', error);
         }
 

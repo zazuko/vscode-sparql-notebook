@@ -9,6 +9,37 @@ import { EndpointConnectionTreeDataProvider } from '../../sparql-connection-menu
 import { EndpointConnectionListItem } from '../../sparql-connection-menu/endpoint-connection-list-item.class';
 import { EndpointConfigurationV1 } from '../../model/endpoint-configuration-v1';
 import { endpointFactory } from '../../endpoint/endpoint-factory';
+import { extensionId } from '../../extension';
+
+function isInsecureRemoteHttpUrl(urlStr: string | undefined): boolean {
+    if (!urlStr) {
+        return false;
+    }
+    try {
+        const parsed = new URL(urlStr);
+        if (parsed.protocol !== 'http:') {
+            return false;
+        }
+        const host = parsed.hostname.toLowerCase();
+        return host !== 'localhost' && host !== '127.0.0.1' && host !== '::1' && host !== '[::1]';
+    } catch {
+        return false;
+    }
+}
+
+async function warnIfCleartextCredentials(config: EndpointConfigurationV1, context: ExtensionContext): Promise<void> {
+    const hasReadCreds = Boolean(config.user && config.passwordKey && await context.secrets.get(config.passwordKey));
+    const updateKey = config.updatePasswordKey ?? `${extensionId}.${config.id}.updatePassword`;
+    const hasUpdateCreds = Boolean((config.updateUser || config.user) && await context.secrets.get(updateKey));
+    const hasQleverToken = Boolean(config.isQLever && await context.secrets.get(`${extensionId}.${config.id}.qleverUpdateToken`));
+
+    if ((hasReadCreds && isInsecureRemoteHttpUrl(config.endpointURL)) ||
+        ((hasUpdateCreds || hasQleverToken) && isInsecureRemoteHttpUrl(config.updateEndpointURL))) {
+        window.showWarningMessage(
+            `Connection "${config.name}" sends credentials over unencrypted HTTP. Use HTTPS to protect credentials in transit.`
+        );
+    }
+}
 
 
 /**
@@ -64,6 +95,7 @@ export function connectToEndpoint(
 
 
         const readEndpoint = await endpointFactory.createReadOnlyEndpoint(endpointConfiguration, context);
+        await warnIfCleartextCredentials(endpointConfiguration, context);
 
         if (readEndpoint === null) {
             notebookEndpoint.endpoint = null;

@@ -29,10 +29,13 @@ class EndpointFactory {
             const accessToken = qleverAccessTokenFromStore ?? '';
             return new HttpEndpoint(configuration.updateEndpointURL, configuration.user ?? '', accessToken, true);
         }
-        // get the password from the secret store
-        const passwordFromStore = configuration.passwordKey ? await context.secrets.get(configuration.passwordKey) : undefined;
-        const password = passwordFromStore ?? '';
-        return new HttpEndpoint(configuration.updateEndpointURL, configuration.user ?? '', password);
+        // get the update password from the secret store, falling back to the read password if not set
+        const updatePasswordKey = configuration.updatePasswordKey ?? `${extensionId}.${configuration.id}.updatePassword`;
+        const updatePasswordFromStore = await context.secrets.get(updatePasswordKey);
+        const readPasswordFromStore = configuration.passwordKey ? await context.secrets.get(configuration.passwordKey) : undefined;
+        const password = updatePasswordFromStore || readPasswordFromStore || '';
+        const user = configuration.updateUser || configuration.user || '';
+        return new HttpEndpoint(configuration.updateEndpointURL, user, password);
     }
 
 }

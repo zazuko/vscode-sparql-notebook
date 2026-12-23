@@ -1,17 +1,29 @@
 {
   "extends": "../tsconfig-base.json",
   "compilerOptions": {
-    // noEmit prevents the default tsc from building this--we use esbuild instead
     "noEmit": true,
     "rootDir": ".",
+    "outDir": "../../out/renderer-ngc",
     "module": "esnext",
+    "moduleResolution": "bundler",
+    "experimentalDecorators": true,
     "lib": [
       "ES2022",
       "dom"
     ],
-    "jsx": "react-jsx",
     "types": [
       "vscode-notebook-renderer"
     ],
-  }
+    "paths": {
+      "@angular/*": [
+        "../webview/endpoint/endpoint-view/node_modules/@angular/*"
+      ]
+    }
+  },
+  "angularCompilerOptions": {
+    "strictTemplates": true
+  },
+  "include": [
+    "**/*.ts"
+  ]
 }

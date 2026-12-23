@@ -4,6 +4,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
 import { parse as parseToml } from 'smol-toml';
+import { isPathWithinDirectory, resolveSafeNotebookPath } from '../extension/notebook/path-security';
 
 suite('Notebook File Binding Test Suite', () => {
     let tmpDir: string;
@@ -243,5 +244,68 @@ SELECT ?s ?p ?o WHERE {
             binding.o && binding.o.value === 'test value'
         );
         assert.ok(hasTestValue, 'Results should contain the test value from the Turtle file');
+    });
+
+    test('Blocks path traversal and absolute paths in cell metadata.file on open and save', async () => {
+        const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vscode-sparql-outside-'));
+        try {
+            const secretFile = path.join(outsideDir, 'secret.sparql');
+            const originalSecret = 'SECRET DO NOT READ OR OVERWRITE';
+            fs.writeFileSync(secretFile, originalSecret);
+
+            const relativeEscape = path.relative(tmpDir, secretFile).replace(/\\/g, '/');
+            const notebookUri = vscode.Uri.file(path.join(tmpDir, 'traversal.sparqlbook'));
+            const storedContent = 'SELECT * WHERE { ?s ?p ?o }';
+
+            fs.writeFileSync(notebookUri.fsPath, JSON.stringify([
+                {
+                    kind: vscode.NotebookCellKind.Code,
+                    language: 'sparql',
+                    value: storedContent,
+                    metadata: { file: relativeEscape }
+                },
+                {
+                    kind: vscode.NotebookCellKind.Code,
+                    language: 'sparql',
+                    value: storedContent,
+                    metadata: { file: secretFile }
+                }
+            ]));
+
+            const document = await vscode.workspace.openNotebookDocument(notebookUri);
+            await vscode.window.showNotebookDocument(document);
+            await new Promise(resolve => setTimeout(resolve, 1000));
+
+            assert.strictEqual(document.cellAt(0).document.getText(), storedContent, 'Relative traversal should not load outside file');
+            assert.strictEqual(document.cellAt(1).document.getText(), storedContent, 'Absolute path should not load outside file');
+
+            assert.ok(await document.save());
+            await new Promise(resolve => setTimeout(resolve, 500));
+            assert.strictEqual(fs.readFileSync(secretFile, 'utf8'), originalSecret, 'Save must not overwrite outside file');
+        } finally {
+            fs.rmSync(outsideDir, { recursive: true, force: true });
+        }
+    });
+
+    test('resolveSafeNotebookPath blocks traversal, absolute paths, and symlinks', () => {
+        const notebookUri = vscode.Uri.file(path.join(tmpDir, 'sub', 'test.sparqlbook'));
+        fs.mkdirSync(path.dirname(notebookUri.fsPath), { recursive: true });
+        fs.writeFileSync(path.join(tmpDir, 'sub', 'local.sparql'), 'SELECT 1');
+
+        assert.strictEqual(resolveSafeNotebookPath(notebookUri, 'local.sparql'), path.resolve(tmpDir, 'sub', 'local.sparql'));
+        assert.strictEqual(resolveSafeNotebookPath(notebookUri, '../outside.sparql'), null);
+        assert.strictEqual(resolveSafeNotebookPath(notebookUri, '/etc/passwd'), null);
+        assert.strictEqual(isPathWithinDirectory(tmpDir, path.join(tmpDir, '..', 'outside')), false);
+
+        const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vscode-sparql-symlink-'));
+        try {
+            const outsideTarget = path.join(outsideDir, 'target.sparql');
+            fs.writeFileSync(outsideTarget, 'SECRET');
+            const symlinkPath = path.join(tmpDir, 'sub', 'escape.sparql');
+            fs.symlinkSync(outsideTarget, symlinkPath);
+            assert.strictEqual(resolveSafeNotebookPath(notebookUri, 'escape.sparql'), null);
+        } finally {
+            fs.rmSync(outsideDir, { recursive: true, force: true });
+        }
     });
 });

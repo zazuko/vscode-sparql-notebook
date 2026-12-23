@@ -4,6 +4,14 @@ import { Endpoint, SimpleHttpResponse } from '../endpoint';
 import { SparqlQuery } from '../model/sparql-query';
 import { MimeType } from '../../const/enum/mime-type';
 
+function redactHeaders(headers: Record<string, string>): Record<string, string> {
+  const sanitized: Record<string, string> = {};
+  for (const [key, value] of Object.entries(headers)) {
+    sanitized[key] = key.toLowerCase() === 'authorization' ? '[REDACTED]' : value;
+  }
+  return sanitized;
+}
+
 /**
  * Represents an HTTP SPARQL endpoint.
  */
@@ -46,13 +54,12 @@ export class HttpEndpoint extends Endpoint {
       Accept: acceptContentType,
     };
 
-    // QLever specific headers
+    // QLever update queries use Bearer token auth; otherwise use Basic Auth if credentials are present
     if (sparqlQuery.isUpdateQuery && this.isQLeverEndpoint) {
-      headers['Authorization'] = `Bearer ${this.#password}`;
-    }
-
-    // Basic Auth if needed
-    if (this.#user && this.#password) {
+      if (this.#password) {
+        headers['Authorization'] = `Bearer ${this.#password}`;
+      }
+    } else if (this.#user && this.#password) {
       const encoded = Buffer.from(`${this.#user}:${this.#password}`).toString('base64');
       headers['Authorization'] = `Basic ${encoded}`;
     }
@@ -67,7 +74,7 @@ export class HttpEndpoint extends Endpoint {
       });
     }
 
-    console.log('Executing SPARQL query (fetch):', { url: this.#url, headers });
+    console.log('Executing SPARQL query (fetch):', { url: this.#url, headers: redactHeaders(headers) });
 
     let response: Response;
     try {
@@ -141,7 +148,7 @@ export class HttpEndpoint extends Endpoint {
       });
     }
 
-    console.log('Executing SHACL validation (fetch):', { url: this.#url, headers });
+    console.log('Executing SHACL validation (fetch):', { url: this.#url, headers: redactHeaders(headers) });
 
     let response: Response;
     try {

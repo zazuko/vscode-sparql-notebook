@@ -13,21 +13,29 @@ export class NotebookErrorRenderer {
         let errorMessage = `\n`;
 
         if (endpoint.isQLeverEndpoint) {
-            const errorObject = JSON.parse(queryResult.data) as QLeverError;
-            errorMessage += `${errorObject.exception} at line ${errorObject.metadata.line}, position ${errorObject.metadata.positionInLine}`;
-        } else {
-
-            if (queryResult.headers['content-type'] && queryResult.headers['content-type'] === MimeType.json) {
-                const errorObject = JSON.parse(queryResult.data) as { message?: string };
-                if (errorObject.message) {
+            try {
+                const errorObject = JSON.parse(queryResult.data) as Partial<QLeverError> | null;
+                if (errorObject && errorObject.exception && errorObject.metadata) {
+                    errorMessage += `${errorObject.exception} at line ${errorObject.metadata.line}, position ${errorObject.metadata.positionInLine}`;
+                } else {
+                    errorMessage += queryResult.data;
+                }
+            } catch {
+                errorMessage += queryResult.data;
+            }
+        } else if (queryResult.headers['content-type'] === MimeType.json) {
+            try {
+                const errorObject = JSON.parse(queryResult.data) as { message?: string } | null;
+                if (errorObject && typeof errorObject === 'object' && errorObject.message) {
                     errorMessage += errorObject.message;
                 } else {
                     errorMessage += JSON.stringify(errorObject, null, 2);
                 }
-            } else {
-                errorMessage += queryResult.data
+            } catch {
+                errorMessage += queryResult.data;
             }
-
+        } else {
+            errorMessage += queryResult.data;
         }
 
         execution.replaceOutput([

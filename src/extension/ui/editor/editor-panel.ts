@@ -10,6 +10,82 @@ import { EndpointConfigurationV1, EndpointConfigurationV1WithPassword } from "..
 import { connectionManager } from "../../extension";
 import { connectToEndpoint } from "../../commands/sparql-connection/connect-to-endpoint";
 
+const ALLOWED_URL_PROTOCOLS = new Set(['http:', 'https:']);
+
+function escapeHtml(text: string): string {
+    return text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function isValidHttpUrl(value: string): boolean {
+    if (!value) {
+        return true;
+    }
+    try {
+        const parsed = new URL(value);
+        return ALLOWED_URL_PROTOCOLS.has(parsed.protocol);
+    } catch {
+        return false;
+    }
+}
+
+function sanitizeConnectionUpdate(data: unknown): Partial<EndpointConfigurationV1WithPassword> | null {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        return null;
+    }
+    const raw = data as Record<string, unknown>;
+    if (typeof raw['id'] !== 'string' || raw['id'].trim().length === 0) {
+        return null;
+    }
+
+    const sanitized: Partial<EndpointConfigurationV1WithPassword> = {
+        id: raw['id'],
+    };
+
+    if (typeof raw['configVersion'] === 'number' && Number.isFinite(raw['configVersion'])) {
+        sanitized.configVersion = raw['configVersion'];
+    }
+    if (typeof raw['name'] === 'string') {
+        sanitized.name = raw['name'];
+    }
+    if (typeof raw['endpointURL'] === 'string') {
+        if (!isValidHttpUrl(raw['endpointURL'])) {
+            return null;
+        }
+        sanitized.endpointURL = raw['endpointURL'];
+    }
+    if (typeof raw['user'] === 'string') {
+        sanitized.user = raw['user'];
+    }
+    if (typeof raw['updateEndpointURL'] === 'string') {
+        if (!isValidHttpUrl(raw['updateEndpointURL'])) {
+            return null;
+        }
+        sanitized.updateEndpointURL = raw['updateEndpointURL'];
+    }
+    if (typeof raw['updateUser'] === 'string') {
+        sanitized.updateUser = raw['updateUser'];
+    }
+    if (typeof raw['isQLever'] === 'boolean') {
+        sanitized.isQLever = raw['isQLever'];
+    }
+    if (typeof raw['password'] === 'string') {
+        sanitized.password = raw['password'];
+    }
+    if (typeof raw['updatePassword'] === 'string') {
+        sanitized.updatePassword = raw['updatePassword'];
+    }
+    if (typeof raw['qleverUpdateToken'] === 'string') {
+        sanitized.qleverUpdateToken = raw['qleverUpdateToken'];
+    }
+
+    return sanitized;
+}
+
 export class EndpointEditorPanel {
     #panel: WebviewPanel | undefined;
     #context: ExtensionContext;
@@ -56,9 +132,18 @@ export class EndpointEditorPanel {
         }, null, this.#context.subscriptions);
 
         // Register the webview message handler here so it is always attached to the correct panel
-        this.#panel.webview.onDidReceiveMessage(async (message) => {
-            if (message.type === 'update-connection') {
-                const updatedConfigPartial = message.data as Partial<EndpointConfigurationV1WithPassword>;
+        this.#panel.webview.onDidReceiveMessage(async (message: unknown) => {
+            if (!message || typeof message !== 'object') {
+                return;
+            }
+            const msg = message as Record<string, unknown>;
+            if (msg['type'] === 'update-connection') {
+                const updatedConfigPartial = sanitizeConnectionUpdate(msg['data']);
+                if (!updatedConfigPartial) {
+                    console.warn('Rejected invalid update-connection message from webview');
+                    window.showErrorMessage('Invalid endpoint configuration data.');
+                    return;
+                }
                 const updatedConfig = await connectionManager.update(updatedConfigPartial);
                 this.#connectionsSidepanel.refresh();
 
@@ -91,18 +176,39 @@ export class EndpointEditorPanel {
         try {
             indexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
         } catch (e) {
-            return `<html><body><h1>Could not load Angular app</h1><pre>${e}</pre></body></html>`;
+            const errorText = escapeHtml(e instanceof Error ? e.message : String(e));
+            return `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none';"></head><body><h1>Could not load Angular app</h1><pre>${errorText}</pre></body></html>`;
         }
+
+        const csp = [
+            "default-src 'none'",
+            `script-src ${panel.webview.cspSource}`,
+            `style-src ${panel.webview.cspSource} 'unsafe-inline'`,
+            `img-src ${panel.webview.cspSource} data:`,
+            `font-src ${panel.webview.cspSource}`,
+            "connect-src 'none'",
+            "object-src 'none'",
+            "base-uri 'none'",
+            "frame-ancestors 'none'"
+        ].join('; ');
+        const cspMetaTag = `<meta http-equiv="Content-Security-Policy" content="${csp}">`;
+
+        if (/<head[^>]*>/i.test(indexHtml)) {
+            indexHtml = indexHtml.replace(/<head[^>]*>/i, (match) => `${match}\n  ${cspMetaTag}`);
+        } else {
+            indexHtml = `${cspMetaTag}\n${indexHtml}`;
+        }
+
         // Rewrite local resource URLs to webview URIs
-        indexHtml = indexHtml.replace(/src=\"(.+?)\"/g, (match, src) => {
+        indexHtml = indexHtml.replace(/src="(.+?)"/g, (match, src: string) => {
             if (src.startsWith('http') || src.startsWith('data:')) {return match;}
             const resourceUri = panel.webview.asWebviewUri(Uri.file(path.join(appDistPath.fsPath, src)));
-            return `src=\"${resourceUri}\"`;
+            return `src="${resourceUri}"`;
         });
-        indexHtml = indexHtml.replace(/href=\"(.+?)\"/g, (match, href) => {
+        indexHtml = indexHtml.replace(/href="(.+?)"/g, (match, href: string) => {
             if (href.startsWith('http') || href.startsWith('data:') || href.startsWith('#')) {return match;}
             const resourceUri = panel.webview.asWebviewUri(Uri.file(path.join(appDistPath.fsPath, href)));
-            return `href=\"${resourceUri}\"`;
+            return `href="${resourceUri}"`;
         });
         return indexHtml;
     }
