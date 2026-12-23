@@ -5,6 +5,7 @@ import { EndpointConnectionTreeDataProvider } from "./sparql-connection-menu/end
 
 import { SparqlNotebookSerializer, MarkdownNotebookSerializer } from "./notebook/file-io";
 import { MarkdownNotebookController, markdownNotebookType } from "./notebook/markdown-notebook-controller";
+import { NotebookPrefixTracker } from "./notebook/notebook-prefix-tracker";
 
 import { deleteConnection } from "./commands/sparql-connection/delete-connection";
 import { addConnection } from "./commands/sparql-connection/add-connection";
@@ -13,6 +14,7 @@ import { connectToEndpoint } from "./commands/sparql-connection/connect-to-endpo
 import { exportToMarkdown } from "./commands/export/export-to-markdown";
 import { linkCellToFile } from "./commands/code-cell/link-cell-to-file";
 import { saveCellToFile } from "./commands/code-cell/save-cell-to-file";
+import { insertCell } from "./commands/code-cell/insert-cell";
 
 import { createStoreFromFile } from "./commands/store-from-file/store-from-file";
 import { SparqlNotebookCellStatusBarItemProvider } from './notebook/SparqlNotebookCellStatusBarItemProvider';
@@ -61,6 +63,10 @@ export async function activate(context: vscode.ExtensionContext) {
   // register the notebook controller
   const sparqlNotebookController = new SparqlNotebookController();
   context.subscriptions.push(sparqlNotebookController);
+
+  // track prefixes across notebook cells and preserve them in new cells
+  const supportedNotebookTypes = [extensionId, markdownNotebookType];
+  context.subscriptions.push(new NotebookPrefixTracker(supportedNotebookTypes));
 
   // Register markdown notebook integration if enabled
   const markdownConfig = vscode.workspace.getConfiguration("sparqlbook");
@@ -137,6 +143,17 @@ export async function activate(context: vscode.ExtensionContext) {
   vscode.commands.registerCommand(
     `${extensionId}.saveCellToFile`,
     saveCellToFile
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand(
+      `${extensionId}.insertSparqlCell`,
+      insertCell("sparql")
+    ),
+    vscode.commands.registerCommand(
+      `${extensionId}.insertShaclCell`,
+      insertCell("shacl")
+    )
   );
 
 
