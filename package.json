@@ -279,6 +279,12 @@
     "smol-toml": "^1.9.1",
     "tslib": "^2.8.1"
   },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "SPARQL/SHACL query execution and linked file operations are disabled in untrusted workspaces."
+    }
+  },
   "extensionDependencies": [
     "stardog-union.stardog-rdf-grammars"
   ]
