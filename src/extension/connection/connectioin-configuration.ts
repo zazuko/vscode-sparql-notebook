@@ -71,7 +71,6 @@ class ConnectionConfigurationManager {
             delete (configs[indexOfUpdatedConfig] as Partial<EndpointConfigurationV1WithPassword>).password;
             configs[indexOfUpdatedConfig].passwordKey = passwordKey;
             console.log('Password updated in secret store');
-            console.log('Updated config after password change:', updatedConfig);
         }
 
         if (didUpdatePasswordChange) {

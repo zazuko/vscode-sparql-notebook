@@ -4,6 +4,14 @@ import { Endpoint, SimpleHttpResponse } from '../endpoint';
 import { SparqlQuery } from '../model/sparql-query';
 import { MimeType } from '../../const/enum/mime-type';
 
+function redactHeaders(headers: Record<string, string>): Record<string, string> {
+  const sanitized: Record<string, string> = {};
+  for (const [key, value] of Object.entries(headers)) {
+    sanitized[key] = key.toLowerCase() === 'authorization' ? '[REDACTED]' : value;
+  }
+  return sanitized;
+}
+
 /**
  * Represents an HTTP SPARQL endpoint.
  */
@@ -67,7 +75,7 @@ export class HttpEndpoint extends Endpoint {
       });
     }
 
-    console.log('Executing SPARQL query (fetch):', { url: this.#url, headers });
+    console.log('Executing SPARQL query (fetch):', { url: this.#url, headers: redactHeaders(headers) });
 
     let response: Response;
     try {
@@ -141,7 +149,7 @@ export class HttpEndpoint extends Endpoint {
       });
     }
 
-    console.log('Executing SHACL validation (fetch):', { url: this.#url, headers });
+    console.log('Executing SHACL validation (fetch):', { url: this.#url, headers: redactHeaders(headers) });
 
     let response: Response;
     try {
