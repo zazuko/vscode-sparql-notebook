@@ -7,15 +7,7 @@ declare function acquireVsCodeApi(): { postMessage: (msg: any) => void };
 export class Connection {
   #vscode = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : null;
 
-  #connection = signal<EndpointConfigurationV1 | null>({
-    "name": "Mopo",
-    "endpointURL": "https://stardog-test.cluster.ldbar.ch/mopo-app-20220302/query",
-    "user": "zazu-agschwend1",
-    "passwordKey": "sparql-notebook.Mopo",
-    "configVersion": 1,
-    "id": "aebdb6a6-6bf5-4c60-8231-121230e0c4c3",
-    "updateEndpointURL": "https://stardog-test.cluster.ldbar.ch/mopo-app-20220302/update"
-  });
+  #connection = signal<EndpointConfigurationV1 | null>(null);
   connection = this.#connection.asReadonly();
 
   constructor() {

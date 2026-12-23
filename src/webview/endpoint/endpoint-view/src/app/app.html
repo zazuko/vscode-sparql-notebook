@@ -32,7 +32,9 @@
   </div>
   }
 </section>
+@if (connectionService.connection()) {
 <button type="button" (click)="openEditForm()" style="margin-left: 16px;">Edit</button>
+}
 
 } @else {
 <app-config-edit [config]="connectionService.connection()!" (onCancel)="closeEditForm()"
