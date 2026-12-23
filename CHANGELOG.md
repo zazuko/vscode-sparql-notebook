@@ -2,6 +2,12 @@
 
 All notable changes to the "vscode-sparql-notebook" extension will be documented in this file.
 
+## Unreleased
+- Improve: `.sparqlbook` notebooks are now serialized as TOML with multi-line strings instead of single-line escaped JSON strings (`\n`), making Git diffs clean and readable.
+- Backward Compatibility: Existing JSON-formatted `.sparqlbook` files continue to open normally and are converted to TOML when saved.
+
+⚠️ Note: Once a `.sparqlbook` file is saved in the new TOML format, older versions of the extension (`<= 1.0.15`) will not be able to open it.
+
 ## 1.0.14
 - "Save cell to File" provides a dialog to save the cell content to a file.
 - Improve: The cell status bar item now shows the file name if the cell is linked to a file.
