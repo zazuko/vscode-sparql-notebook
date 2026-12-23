@@ -110,7 +110,7 @@
       ],
       "notebook/cell/title": [
         {
-          "command": "sparql-notebook.addQueryFromFile",
+          "command": "sparql-notebook.linkCellToFile",
           "group": "cell/insert@1",
           "when": "resourceExtname == .sparqlbook"
         },
@@ -123,8 +123,8 @@
     },
     "commands": [
       {
-        "command": "sparql-notebook.addQueryFromFile",
-        "title": "Link Query File ...",
+        "command": "sparql-notebook.linkCellToFile",
+        "title": "Link Cell to File ...",
         "icon": {
           "dark": "assets/dark/add.svg",
           "light": "assets/light/add.svg"

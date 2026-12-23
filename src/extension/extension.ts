@@ -11,7 +11,7 @@ import { addConnection } from "./commands/sparql-connection/add-connection";
 import { connectToEndpoint } from "./commands/sparql-connection/connect-to-endpoint";
 
 import { exportToMarkdown } from "./commands/export/export-to-markdown";
-import { addQueryFromFile } from "./commands/code-cell/add-query-from-file";
+import { linkCellToFile } from "./commands/code-cell/link-cell-to-file";
 import { saveCellToFile } from "./commands/code-cell/save-cell-to-file";
 
 import { createStoreFromFile } from "./commands/store-from-file/store-from-file";
@@ -130,8 +130,8 @@ export async function activate(context: vscode.ExtensionContext) {
 
   // code cell related commands
   vscode.commands.registerCommand(
-    `${extensionId}.addQueryFromFile`,
-    addQueryFromFile
+    `${extensionId}.linkCellToFile`,
+    linkCellToFile
   );
 
   vscode.commands.registerCommand(
@@ -170,7 +170,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
 
           const fileContent = await vscode.workspace.fs.readFile(vscode.Uri.file(path.join(notebookDirectory, relativeSparqlFilePath)));
-          const newCell = new vscode.NotebookCellData(vscode.NotebookCellKind.Code, `# from file ${relativeSparqlFilePath}\n${(await fileContent).toString()}`, 'sparql');
+          const newCell = new vscode.NotebookCellData(vscode.NotebookCellKind.Code, `# from file ${relativeSparqlFilePath}\n${(await fileContent).toString()}`, cell.document.languageId);
 
           newCell.metadata = {
             file: relativeSparqlFilePath

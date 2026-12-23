@@ -38,7 +38,7 @@
   {
     "kind": 2,
     "language": "sparql",
-    "value": "# from file new-cell-file/test.rq\n#[endpoint=https://int.lindas.admin.ch/query]\n# cool\nDESCRIBE <https://agriculture.ld.admin.ch/fsvo/animal-disease>",
+    "value": "# from file new-cell-file/test2.rq\n#[endpoint=https://int.lindas.admin.ch/query]\n# cool\nDESCRIBE <https://agriculture.ld.admin.ch/fsvo/animal-disease>",
     "metadata": {
       "file": "new-cell-file/test2.rq"
     }
@@ -55,6 +55,38 @@
     "value": "# from file new-query/query.sparql\n# SPARQL Query\n\n\nfooo\n",
     "metadata": {
       "file": "new-query/query.sparql"
+    }
+  },
+  {
+    "kind": 2,
+    "language": "shacl",
+    "value": "# from file shacl/2.ttl\nadsf",
+    "metadata": {
+      "file": "shacl/2.ttl"
+    }
+  },
+  {
+    "kind": 2,
+    "language": "shacl",
+    "value": "# from file shacl/shape.ttl\nnew shape asdfa",
+    "metadata": {
+      "file": "shacl/shape.ttl"
+    }
+  },
+  {
+    "kind": 2,
+    "language": "shacl",
+    "value": "# from file shacl/new1.ttl\n# SPARQL Query\nfasdfadsfasdfasdfads",
+    "metadata": {
+      "file": "shacl/new1.ttl"
+    }
+  },
+  {
+    "kind": 2,
+    "language": "shacl",
+    "value": "# from file shacl/2.ttl\nadsf",
+    "metadata": {
+      "file": "shacl/2.ttl"
     }
   }
 ]

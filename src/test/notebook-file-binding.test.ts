@@ -74,6 +74,58 @@ suite('Notebook File Binding Test Suite', () => {
         assert.ok(cell.document.getText().includes(`# from file ${queryFile}`), 'Cell content should include file comment');
     });
 
+    test('Preserves SHACL language for a bound cell when saving and reopening', async () => {
+        const shapeFile = 'shape.ttl';
+        const shapeContent = '@prefix sh: <http://www.w3.org/ns/shacl#> .\n';
+        const uri = vscode.Uri.file(path.join(tmpDir, 'shape.sparqlbook'));
+        fs.writeFileSync(path.join(tmpDir, shapeFile), shapeContent);
+        fs.writeFileSync(uri.fsPath, JSON.stringify([
+            {
+                kind: vscode.NotebookCellKind.Code,
+                language: 'shacl',
+                value: shapeContent,
+                metadata: { file: shapeFile }
+            }
+        ]));
+
+        const openAndWaitForFile = async (notebookUri: vscode.Uri) => {
+            const document = await vscode.workspace.openNotebookDocument(notebookUri);
+            await vscode.window.showNotebookDocument(document);
+            await new Promise<void>((resolve, reject) => {
+                const check = () => {
+                    if (document.cellAt(0).document.getText().startsWith(`# from file ${shapeFile}\n`)) {
+                        clearTimeout(timeout);
+                        disposable.dispose();
+                        resolve();
+                    }
+                };
+                const disposable = vscode.workspace.onDidChangeNotebookDocument(e => {
+                    if (e.notebook === document) {
+                        check();
+                    }
+                });
+                const timeout = setTimeout(() => {
+                    disposable.dispose();
+                    reject(new Error('Timed out waiting for the bound cell to load'));
+                }, 5000);
+                check();
+            });
+            return document;
+        };
+
+        const document = await openAndWaitForFile(uri);
+        assert.strictEqual(document.cellAt(0).document.languageId, 'shacl');
+        assert.ok(await document.save());
+        assert.strictEqual(JSON.parse(fs.readFileSync(uri.fsPath, 'utf8'))[0].language, 'shacl');
+
+        await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+        const reopenedUri = vscode.Uri.file(path.join(tmpDir, 'reopened.sparqlbook'));
+        fs.copyFileSync(uri.fsPath, reopenedUri.fsPath);
+        const reopened = await openAndWaitForFile(reopenedUri);
+        assert.strictEqual(reopened.cellAt(0).document.languageId, 'shacl');
+        assert.ok(reopened.cellAt(0).document.getText().includes(shapeContent));
+    });
+
     test('Keeps stored content if bound file is missing', async () => {
         const notebookFile = 'missing.sparqlbook';
         const storedContent = 'STORED CONTENT';
