@@ -14,6 +14,7 @@ import { connectToEndpoint } from "./commands/sparql-connection/connect-to-endpo
 import { exportToMarkdown } from "./commands/export/export-to-markdown";
 import { linkCellToFile } from "./commands/code-cell/link-cell-to-file";
 import { saveCellToFile } from "./commands/code-cell/save-cell-to-file";
+import { insertCell } from "./commands/code-cell/insert-cell";
 
 import { createStoreFromFile } from "./commands/store-from-file/store-from-file";
 import { SparqlNotebookCellStatusBarItemProvider } from './notebook/SparqlNotebookCellStatusBarItemProvider';
@@ -142,6 +143,17 @@ export async function activate(context: vscode.ExtensionContext) {
   vscode.commands.registerCommand(
     `${extensionId}.saveCellToFile`,
     saveCellToFile
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand(
+      `${extensionId}.insertSparqlCell`,
+      insertCell("sparql")
+    ),
+    vscode.commands.registerCommand(
+      `${extensionId}.insertShaclCell`,
+      insertCell("shacl")
+    )
   );
 
 

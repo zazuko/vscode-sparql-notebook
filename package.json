@@ -118,6 +118,16 @@
           "command": "sparql-notebook.saveCellToFile",
           "group": "cell/insert@2",
           "when": "resourceExtname == .sparqlbook"
+        },
+        {
+          "command": "sparql-notebook.insertSparqlCell",
+          "group": "cell/insert@3",
+          "when": "notebookType == sparql-notebook || notebookType == sparql-markdown-notebook"
+        },
+        {
+          "command": "sparql-notebook.insertShaclCell",
+          "group": "cell/insert@4",
+          "when": "notebookType == sparql-notebook || notebookType == sparql-markdown-notebook"
         }
       ]
     },
@@ -137,6 +147,16 @@
           "dark": "assets/dark/save.svg",
           "light": "assets/light/save.svg"
         }
+      },
+      {
+        "command": "sparql-notebook.insertSparqlCell",
+        "title": "Insert SPARQL Cell Below",
+        "icon": "$(add)"
+      },
+      {
+        "command": "sparql-notebook.insertShaclCell",
+        "title": "Insert SHACL Cell Below",
+        "icon": "$(add)"
       },
       {
         "command": "sparql-notebook.connect",

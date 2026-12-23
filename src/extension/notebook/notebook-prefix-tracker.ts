@@ -1,6 +1,13 @@
 import * as vscode from "vscode";
 import { PrefixMap } from "../model/prefix-map";
-import { extractPrefixesFromText, formatPrefixDeclarations, mergePrefixMaps } from "./prefix-utils";
+import {
+    convertPrefixDeclarations,
+    ensureDefaultShaclPrefixes,
+    extractPrefixesFromText,
+    formatPrefixDeclarations,
+    getInitialPrefixesForCell,
+    mergePrefixMaps
+} from "./prefix-utils";
 
 const SUPPORTED_CELL_LANGUAGES = new Set(["sparql", "shacl"]);
 
@@ -10,6 +17,7 @@ const SUPPORTED_CELL_LANGUAGES = new Set(["sparql", "shacl"]);
  */
 export class NotebookPrefixTracker implements vscode.Disposable {
     readonly #notebookPrefixes = new Map<string, PrefixMap>();
+    readonly #cellLanguages = new Map<string, string>();
     readonly #supportedNotebookTypes: Set<string>;
     readonly #disposables: vscode.Disposable[] = [];
 
@@ -33,6 +41,9 @@ export class NotebookPrefixTracker implements vscode.Disposable {
             }),
             vscode.workspace.onDidChangeTextDocument((event) => {
                 this.handleTextDocumentChange(event);
+            }),
+            vscode.workspace.onDidOpenTextDocument((document) => {
+                void this.handleTextDocumentOpen(document);
             })
         );
     }
@@ -54,13 +65,13 @@ export class NotebookPrefixTracker implements vscode.Disposable {
 
         const cellPrefixMaps: PrefixMap[] = [];
         for (const cell of notebook.getCells()) {
-            if (
-                cell.kind === vscode.NotebookCellKind.Code &&
-                SUPPORTED_CELL_LANGUAGES.has(cell.document.languageId)
-            ) {
-                cellPrefixMaps.push(
-                    extractPrefixesFromText(cell.document.getText(), cell.document.languageId)
-                );
+            if (cell.kind === vscode.NotebookCellKind.Code) {
+                this.#cellLanguages.set(cell.document.uri.toString(), cell.document.languageId);
+                if (SUPPORTED_CELL_LANGUAGES.has(cell.document.languageId)) {
+                    cellPrefixMaps.push(
+                        extractPrefixesFromText(cell.document.getText(), cell.document.languageId)
+                    );
+                }
             }
         }
 
@@ -74,6 +85,9 @@ export class NotebookPrefixTracker implements vscode.Disposable {
      */
     removeNotebook(notebook: vscode.NotebookDocument): void {
         this.#notebookPrefixes.delete(notebook.uri.toString());
+        for (const cell of notebook.getCells()) {
+            this.#cellLanguages.delete(cell.document.uri.toString());
+        }
     }
 
     /**
@@ -93,36 +107,98 @@ export class NotebookPrefixTracker implements vscode.Disposable {
                 ? this.getPrefixes(event.notebook)
                 : this.updateFromNotebook(event.notebook);
 
-            if (Object.keys(existingPrefixes).length > 0) {
-                const edit = new vscode.WorkspaceEdit();
-                let hasEdits = false;
+            const edit = new vscode.WorkspaceEdit();
+            let hasEdits = false;
 
-                for (const change of event.contentChanges) {
-                    for (const cell of change.addedCells) {
-                        if (
-                            cell.kind === vscode.NotebookCellKind.Code &&
-                            SUPPORTED_CELL_LANGUAGES.has(cell.document.languageId) &&
-                            cell.document.getText().trim() === ""
-                        ) {
-                            const prefixBlock = formatPrefixDeclarations(
-                                existingPrefixes,
-                                cell.document.languageId
-                            );
-                            if (prefixBlock) {
-                                edit.insert(cell.document.uri, new vscode.Position(0, 0), prefixBlock);
-                                hasEdits = true;
-                            }
+            for (const change of event.contentChanges) {
+                for (const cell of change.addedCells) {
+                    if (
+                        cell.kind === vscode.NotebookCellKind.Code &&
+                        SUPPORTED_CELL_LANGUAGES.has(cell.document.languageId) &&
+                        cell.document.getText().trim() === ""
+                    ) {
+                        const cellPrefixes = getInitialPrefixesForCell(
+                            existingPrefixes,
+                            cell.document.languageId
+                        );
+                        const prefixBlock = formatPrefixDeclarations(
+                            cellPrefixes,
+                            cell.document.languageId
+                        );
+                        if (prefixBlock) {
+                            edit.insert(cell.document.uri, new vscode.Position(0, 0), prefixBlock);
+                            hasEdits = true;
                         }
                     }
                 }
+            }
 
-                if (hasEdits) {
-                    await vscode.workspace.applyEdit(edit);
-                }
+            if (hasEdits) {
+                await vscode.workspace.applyEdit(edit);
             }
         }
 
         this.updateFromNotebook(event.notebook);
+    }
+
+    /**
+     * Converts prefix declarations when a notebook cell's language is switched
+     * between `sparql` and `shacl`.
+     */
+    async handleTextDocumentOpen(document: vscode.TextDocument): Promise<void> {
+        if (document.uri.scheme !== "vscode-notebook-cell") {
+            return;
+        }
+
+        const docUri = document.uri.toString();
+        const previousLanguage = this.#cellLanguages.get(docUri);
+        const newLanguage = document.languageId;
+        this.#cellLanguages.set(docUri, newLanguage);
+
+        if (
+            !previousLanguage ||
+            previousLanguage === newLanguage ||
+            !SUPPORTED_CELL_LANGUAGES.has(previousLanguage) ||
+            !SUPPORTED_CELL_LANGUAGES.has(newLanguage)
+        ) {
+            return;
+        }
+
+        const notebook = vscode.workspace.notebookDocuments.find((nb) =>
+            this.#isSupportedNotebook(nb) &&
+            nb.getCells().some((cell) => cell.document.uri.toString() === docUri)
+        );
+        if (!notebook) {
+            return;
+        }
+
+        const currentText = document.getText();
+        let nextText = convertPrefixDeclarations(currentText, newLanguage);
+
+        if (currentText.trim() === "") {
+            const config = vscode.workspace.getConfiguration("sparqlbook");
+            if (config.get<boolean>("preservePrefixes", true)) {
+                const existingPrefixes = this.getPrefixes(notebook);
+                nextText = formatPrefixDeclarations(
+                    getInitialPrefixesForCell(existingPrefixes, newLanguage),
+                    newLanguage
+                );
+            }
+        } else if (newLanguage === "shacl") {
+            nextText = ensureDefaultShaclPrefixes(nextText);
+        }
+
+        if (nextText !== currentText) {
+            const edit = new vscode.WorkspaceEdit();
+            const fullRange = new vscode.Range(
+                document.positionAt(0),
+                document.positionAt(currentText.length)
+            );
+            edit.replace(document.uri, fullRange, nextText);
+            await vscode.workspace.applyEdit(edit);
+        }
+
+        this.updateFromNotebook(notebook);
     }
 
     /**
@@ -152,5 +228,6 @@ export class NotebookPrefixTracker implements vscode.Disposable {
             disposable.dispose();
         }
         this.#notebookPrefixes.clear();
+        this.#cellLanguages.clear();
     }
 }

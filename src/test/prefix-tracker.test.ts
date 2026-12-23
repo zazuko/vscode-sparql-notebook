@@ -1,7 +1,11 @@
 import * as assert from "assert";
 import {
+    convertPrefixDeclarations,
+    DEFAULT_SHACL_PREFIXES,
+    ensureDefaultShaclPrefixes,
     extractPrefixesFromText,
     formatPrefixDeclarations,
+    getInitialPrefixesForCell,
     mergePrefixMaps
 } from "../extension/notebook/prefix-utils";
 
@@ -72,5 +76,85 @@ suite("Prefix Utils Test Suite", () => {
         );
 
         assert.strictEqual(formatPrefixDeclarations({}, "sparql"), "");
+    });
+
+    test("Includes default sh, xsd, and rdfs prefixes for new SHACL cells without overwriting existing ones", () => {
+        assert.deepStrictEqual(
+            getInitialPrefixesForCell({}, "shacl"),
+            DEFAULT_SHACL_PREFIXES
+        );
+
+        assert.deepStrictEqual(
+            getInitialPrefixesForCell({ ex: "http://example.org/", sh: "http://custom-shacl/" }, "shacl"),
+            {
+                ex: "http://example.org/",
+                sh: "http://custom-shacl/",
+                xsd: "http://www.w3.org/2001/XMLSchema#",
+                rdfs: "http://www.w3.org/2000/01/rdf-schema#"
+            }
+        );
+
+        assert.deepStrictEqual(getInitialPrefixesForCell({}, "sparql"), {});
+    });
+
+    test("Converts prefix declarations when switching between sparql and shacl", () => {
+        const sparqlText = [
+            "# comment line",
+            "PREFIX : <http://default.example.org/>",
+            "prefix ex: <http://example.org/> # inline comment",
+            "",
+            "SELECT * WHERE { ?s ?p ?o }"
+        ].join("\n");
+
+        const expectedShacl = [
+            "# comment line",
+            "@prefix : <http://default.example.org/> .",
+            "@prefix ex: <http://example.org/> . # inline comment",
+            "",
+            "SELECT * WHERE { ?s ?p ?o }"
+        ].join("\n");
+
+        assert.strictEqual(convertPrefixDeclarations(sparqlText, "shacl"), expectedShacl);
+        assert.strictEqual(
+            convertPrefixDeclarations(expectedShacl, "sparql"),
+            [
+                "# comment line",
+                "PREFIX : <http://default.example.org/>",
+                "PREFIX ex: <http://example.org/> # inline comment",
+                "",
+                "SELECT * WHERE { ?s ?p ?o }"
+            ].join("\n")
+        );
+    });
+
+    test("Ensures sh, xsd, and rdfs prefixes when converting a cell to shacl", () => {
+        const converted = convertPrefixDeclarations(
+            "PREFIX ex: <http://example.org/>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\n\nSELECT * WHERE { ?s ?p ?o }",
+            "shacl"
+        );
+        const withDefaults = ensureDefaultShaclPrefixes(converted);
+
+        assert.strictEqual(
+            withDefaults,
+            [
+                "@prefix ex: <http://example.org/> .",
+                "@prefix sh: <http://www.w3.org/ns/shacl#> .",
+                "@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .",
+                "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .",
+                "",
+                "SELECT * WHERE { ?s ?p ?o }"
+            ].join("\n")
+        );
+
+        assert.strictEqual(
+            ensureDefaultShaclPrefixes(":MyShape a sh:NodeShape ."),
+            [
+                "@prefix sh: <http://www.w3.org/ns/shacl#> .",
+                "@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .",
+                "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .",
+                "",
+                ":MyShape a sh:NodeShape ."
+            ].join("\n")
+        );
     });
 });
