@@ -200,6 +200,11 @@
             "default": true,
             "description": "Format output using prefixes from query."
           },
+          "sparqlbook.preservePrefixes": {
+            "type": "boolean",
+            "default": true,
+            "description": "Track prefix declarations across SPARQL and SHACL notebook cells and pre-populate newly created empty cells with them."
+          },
           "sparqlbook.markdownIntegration.enabled": {
             "type": "boolean",
             "default": true,

@@ -5,6 +5,7 @@ import { EndpointConnectionTreeDataProvider } from "./sparql-connection-menu/end
 
 import { SparqlNotebookSerializer, MarkdownNotebookSerializer } from "./notebook/file-io";
 import { MarkdownNotebookController, markdownNotebookType } from "./notebook/markdown-notebook-controller";
+import { NotebookPrefixTracker } from "./notebook/notebook-prefix-tracker";
 
 import { deleteConnection } from "./commands/sparql-connection/delete-connection";
 import { addConnection } from "./commands/sparql-connection/add-connection";
@@ -61,6 +62,10 @@ export async function activate(context: vscode.ExtensionContext) {
   // register the notebook controller
   const sparqlNotebookController = new SparqlNotebookController();
   context.subscriptions.push(sparqlNotebookController);
+
+  // track prefixes across notebook cells and preserve them in new cells
+  const supportedNotebookTypes = [extensionId, markdownNotebookType];
+  context.subscriptions.push(new NotebookPrefixTracker(supportedNotebookTypes));
 
   // Register markdown notebook integration if enabled
   const markdownConfig = vscode.workspace.getConfiguration("sparqlbook");

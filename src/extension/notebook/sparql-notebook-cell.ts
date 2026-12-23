@@ -1,6 +1,7 @@
 import { NotebookCell, NotebookCellExecutionSummary, NotebookCellKind, NotebookCellOutput, NotebookDocument, TextDocument, Uri, workspace } from "vscode";
 import { PrefixMap } from "../model/prefix-map";
 import { SparqlQuery } from "../endpoint/model/sparql-query";
+import { extractPrefixesFromText } from "./prefix-utils";
 
 /**
  * This class wraps a NotebookCell and provides additional functionality for SPARQL queries.
@@ -64,22 +65,10 @@ export class SparqlNotebookCell implements NotebookCell {
      * @returns the PrefixMap
      */
     #extractPrefixMapFromQuery(): PrefixMap {
-        // get namespaces from prefixes in query
-        let namespaces: PrefixMap = {};
-        let prefixRegex = /[Pp][Rr][Ee][Ff][Ii][Xx] ([^:]*):[ ]*<([^>]*)>/g;
-
-        const queryStringWithoutComment = this.#sparqlQuery.queryString
-            .split("\n")
-            .map((l) => l.trim())
-            .filter((l) => !l.startsWith("#")).join("\n");
-
-
-        // get namespaces from prefixes in query
-        let match;
-        while ((match = prefixRegex.exec(queryStringWithoutComment)) !== null) {
-            namespaces[match[1]] = match[2];
-        }
-        return namespaces;
+        return extractPrefixesFromText(
+            this.#sparqlQuery.queryString,
+            this.#notebookCell.document.languageId
+        );
     }
 
     // NotebookCell implementation

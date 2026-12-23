@@ -1,104 +1,225 @@
-[
+version = 2
+
+[[cells]]
+kind = 1
+language = "markdown"
+value = '''
+# Test Notebook
+'''
+
+[[cells]]
+kind = 1
+language = "markdown"
+value = '''
+## Wikidata Query
+
+The query is retrieving the distinct European Union member countries (`?euMemberCountry`) and their associated head of state (`?headOfState`) from Wikidata where the European Union member country is associated with the head of state via the property `P35` and the European Union member country via the property `P463`. The query also retrieves the labels for the European Union member countries and head of states in multiple languages using the `SERVICE wikibase:label` clause.'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+#
+# Test [endpoint=https://query.wikidata.org/bigdata/namespace/wdq/sparql] Test 
+# 
+PREFIX wd: <http://www.wikidata.org/entity/>
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+PREFIX wikibase: <http://wikiba.se/ontology#>
+PREFIX bd: <http://www.bigdata.com/rdf#>
+
+SELECT DISTINCT ?euMemberCountry ?euMemberCountryLabel ?headOfState ?headOfStateLabel
+ 
+WHERE {
+  ?euMemberCountry wdt:P463 wd:Q458;
+      wdt:P35 ?headOfState .
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "[AUTO_LANGUAGE],en". }
+}'''
+
+[[cells]]
+kind = 1
+language = "markdown"
+value = '''
+## Get the cantons of Switzerland
+
+LINDAS (Linked Data Service) allows public administrations to publish their data in the form of Knowledge Graphs and make them accessible via https://lindas.admin.ch.
+This query is testing the endpoint configuration in the comment. `[endpoint=https://lindas.admin.ch/query]`'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+#
+# [endpoint=https://lindas.admin.ch/query]
+#
+PREFIX gont: <https://gont.ch/>
+PREFIX schema: <http://schema.org/>
+
+SELECT * WHERE {
+        ?canton a <https://schema.ld.admin.ch/Canton> ; 
+        schema:name ?name .
+        FILTER(lang(?name) = 'de')
+} '''
+
+[[cells]]
+kind = 1
+language = "markdown"
+value = '''
+## Describe
+
+This is testing the `DESCRIBE` query and the `TURTLE` output format.'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# [endpoint=https://lindas.admin.ch/query]
+#
+PREFIX purl: <http://purl.org/dc/terms/> 
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX canton: <https://ld.admin.ch/canton/>
+PREFIX schema: <http://schema.org/>
+PREFIX version: <https://version.link/>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
+PREFIX admin: <https://ld.admin.ch/>
+DESCRIBE <https://ld.admin.ch/canton/1>
+'''
+
+[[cells]]
+kind = 1
+language = "markdown"
+value = '''
+## Construct Query
+
+This is testing the `CONSTRUCT` query and the `TURTLE` output format.'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# [endpoint=https://lindas.admin.ch/query]
+#
+PREFIX purl: <http://purl.org/dc/terms/> 
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX canton: <https://ld.admin.ch/canton/>
+PREFIX schema: <http://schema.org/>
+PREFIX version: <https://version.link/>
+CONSTRUCT {
+    ?canton ?p ?o .
+} WHERE {
+    BIND (<https://ld.admin.ch/canton/1> as ?canton)
+    ?canton ?p ?o .
+}
+'''
+
+[[cells]]
+kind = 1
+language = "markdown"
+value = '''
+## ASK query
+
+Test ASK query output format. One query is true the other false. '''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# [endpoint=https://lindas.admin.ch/query]
+
+ASK {
+    ?s ?p ?o .
+} LIMIT 1'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# [endpoint=https://lindas.admin.ch/query]
+
+ASK {
+    ?s a <http://example.org/doesnotexist> .
+} LIMIT 1'''
+
+[[cells]]
+kind = 1
+language = "markdown"
+value = '''
+## Blank Node test
+
+Shorten Blank Nodes.'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+PREFIX schema: <http://schema.org/>
+
+SELECT ?propertyShape ?p ?o  WHERE {
+   BIND (<https://politics.ld.admin.ch/vocabulary/party> as ?set)
+   ?set <http://www.w3.org/ns/shacl#property> ?propertyShape . 
+   ?propertyShape ?p ?o .
+} '''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+PREFIX dbo: <http://dbpedia.org/ontology/>
+PREFIX dbr: <http://dbpedia.org/resource/>
+
+SELECT (COUNT (?work_of_Agatha_Christie) AS ?Number_of_AC_works) {
+    ?work_of_Agatha_Christie dbo:author dbr:Agatha_Christie 
+    } 
+
+'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+# [endpoint=https://lindas.admin.ch/query]
+
+PREFIX schema: <http://schema.org/>
+PREFIX blv: <https://agriculture.ld.admin.ch/fsvo/animal-disease/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?publicationDate ?canton ?municipality ?animalSpecie ?epidemic ?epidemicGroup ?animalGroup (sum(?count) as ?sum)
+WHERE {
   {
-    "kind": 1,
-    "language": "markdown",
-    "value": "# Test Notebook\n",
-    "metadata": {}
-  },
-  {
-    "kind": 1,
-    "language": "markdown",
-    "value": "## Wikidata Query\n\nThe query is retrieving the distinct European Union member countries (`?euMemberCountry`) and their associated head of state (`?headOfState`) from Wikidata where the European Union member country is associated with the head of state via the property `P35` and the European Union member country via the property `P463`. The query also retrieves the labels for the European Union member countries and head of states in multiple languages using the `SERVICE wikibase:label` clause.",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "#\n# Test [endpoint=https://query.wikidata.org/bigdata/namespace/wdq/sparql] Test \n# \nPREFIX wd: <http://www.wikidata.org/entity/>\nPREFIX wdt: <http://www.wikidata.org/prop/direct/>\nPREFIX wikibase: <http://wikiba.se/ontology#>\nPREFIX bd: <http://www.bigdata.com/rdf#>\n\nSELECT DISTINCT ?euMemberCountry ?euMemberCountryLabel ?headOfState ?headOfStateLabel\n \nWHERE {\n  ?euMemberCountry wdt:P463 wd:Q458;\n      wdt:P35 ?headOfState .\n  SERVICE wikibase:label { bd:serviceParam wikibase:language \"[AUTO_LANGUAGE],en\". }\n}",
-    "metadata": {}
-  },
-  {
-    "kind": 1,
-    "language": "markdown",
-    "value": "## Get the cantons of Switzerland\n\nLINDAS (Linked Data Service) allows public administrations to publish their data in the form of Knowledge Graphs and make them accessible via https://lindas.admin.ch.\nThis query is testing the endpoint configuration in the comment. `[endpoint=https://lindas.admin.ch/query]`",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "#\n# [endpoint=https://lindas.admin.ch/query]\n#\nPREFIX gont: <https://gont.ch/>\nPREFIX schema: <http://schema.org/>\n\nSELECT * WHERE {\n        ?canton a <https://schema.ld.admin.ch/Canton> ; \n        schema:name ?name .\n        FILTER(lang(?name) = 'de')\n} ",
-    "metadata": {}
-  },
-  {
-    "kind": 1,
-    "language": "markdown",
-    "value": "## Describe\n\nThis is testing the `DESCRIBE` query and the `TURTLE` output format.",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# [endpoint=https://lindas.admin.ch/query]\n#\nPREFIX purl: <http://purl.org/dc/terms/> \nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\nPREFIX canton: <https://ld.admin.ch/canton/>\nPREFIX schema: <http://schema.org/>\nPREFIX version: <https://version.link/>\nPREFIX geo: <http://www.opengis.net/ont/geosparql#>\nPREFIX admin: <https://ld.admin.ch/>\nDESCRIBE <https://ld.admin.ch/canton/1>\n",
-    "metadata": {}
-  },
-  {
-    "kind": 1,
-    "language": "markdown",
-    "value": "## Construct Query\n\nThis is testing the `CONSTRUCT` query and the `TURTLE` output format.",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# [endpoint=https://lindas.admin.ch/query]\n#\nPREFIX purl: <http://purl.org/dc/terms/> \nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\nPREFIX canton: <https://ld.admin.ch/canton/>\nPREFIX schema: <http://schema.org/>\nPREFIX version: <https://version.link/>\nCONSTRUCT {\n    ?canton ?p ?o .\n} WHERE {\n    BIND (<https://ld.admin.ch/canton/1> as ?canton)\n    ?canton ?p ?o .\n}\n",
-    "metadata": {}
-  },
-  {
-    "kind": 1,
-    "language": "markdown",
-    "value": "## ASK query\n\nTest ASK query output format. One query is true the other false. ",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# [endpoint=https://lindas.admin.ch/query]\n\nASK {\n    ?s ?p ?o .\n} LIMIT 1",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# [endpoint=https://lindas.admin.ch/query]\n\nASK {\n    ?s a <http://example.org/doesnotexist> .\n} LIMIT 1",
-    "metadata": {}
-  },
-  {
-    "kind": 1,
-    "language": "markdown",
-    "value": "## Blank Node test\n\nShorten Blank Nodes.",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "PREFIX schema: <http://schema.org/>\n\nSELECT ?propertyShape ?p ?o  WHERE {\n   BIND (<https://politics.ld.admin.ch/vocabulary/party> as ?set)\n   ?set <http://www.w3.org/ns/shacl#property> ?propertyShape . \n   ?propertyShape ?p ?o .\n} ",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "PREFIX dbo: <http://dbpedia.org/ontology/>\nPREFIX dbr: <http://dbpedia.org/resource/>\n\nSELECT (COUNT (?work_of_Agatha_Christie) AS ?Number_of_AC_works) {\n    ?work_of_Agatha_Christie dbo:author dbr:Agatha_Christie \n    } \n\n",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "# [endpoint=https://lindas.admin.ch/query]\n\nPREFIX schema: <http://schema.org/>\nPREFIX blv: <https://agriculture.ld.admin.ch/fsvo/animal-disease/>\nPREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n\nSELECT ?publicationDate ?canton ?municipality ?animalSpecie ?epidemic ?epidemicGroup ?animalGroup (sum(?count) as ?sum)\nWHERE {\n  {\n    SELECT ?observation where {\n    \t{\n      \t\tSELECT ?observationSet  where {\n    \t\t\tBIND (<https://agriculture.ld.admin.ch/fsvo/animal-disease> as ?cube)\n\t\t\t\t?cube <https://cube.link/observationSet> ?observationSet .\n      \t\t} LIMIT 1\n    \t}\n        ?observationSet <https://cube.link/observation> ?observation .\n\t\t?observation blv:internet-publication ?publicationDate .\n      FILTER (?publicationDate >= \"2023-12-11\"^^xsd:date && ?publicationDate <= \"2023-12-17\"^^xsd:date)\n    } ORDER BY desc(?publicationDate)\n  }\n  ?observation blv:internet-publication ?publicationDate ;\n               blv:animal-specie/schema:name ?animalSpecie ;\n               blv:animal-specie/skos:broader/schema:name ?animalGroup ;\n               blv:epidemics/schema:name ?epidemic ;\n               blv:epidemics/skos:broader/schema:name ?epidemicGroup ;\n               schema:containedInPlace/schema:name ?municipality .\n OPTIONAL {\n  ?observation schema:containedInPlace/schema:containedInPlace ?cantonIri .\n  ?cantonIri a <https://schema.ld.admin.ch/Canton> ;\n             schema:alternateName ?canton .\n }\n BIND (1 as ?count)\n\n FILTER(langMatches(lang(?animalSpecie), \"de\"))\n FILTER(langMatches(lang(?animalGroup), \"de\"))\n FILTER(langMatches(lang(?epidemic), \"de\"))\n FILTER(langMatches(lang(?epidemicGroup), \"de\"))\n} GROUP BY ?publicationDate ?canton ?municipality ?animalSpecie ?epidemic ?epidemicGroup ?animalGroup ?count ORDER BY ?publicationDate ?canton",
-    "metadata": {}
-  },
-  {
-    "kind": 2,
-    "language": "sparql",
-    "value": "PREFIX dc: <http://purl.org/dc/elements/1.1/>\nINSERT { <http://example/egbook> dc:title  \"This is an example title\" } WHERE {}",
-    "metadata": {}
+    SELECT ?observation where {
+    	{
+      		SELECT ?observationSet  where {
+    			BIND (<https://agriculture.ld.admin.ch/fsvo/animal-disease> as ?cube)
+				?cube <https://cube.link/observationSet> ?observationSet .
+      		} LIMIT 1
+    	}
+        ?observationSet <https://cube.link/observation> ?observation .
+		?observation blv:internet-publication ?publicationDate .
+      FILTER (?publicationDate >= "2023-12-11"^^xsd:date && ?publicationDate <= "2023-12-17"^^xsd:date)
+    } ORDER BY desc(?publicationDate)
   }
-]
+  ?observation blv:internet-publication ?publicationDate ;
+               blv:animal-specie/schema:name ?animalSpecie ;
+               blv:animal-specie/skos:broader/schema:name ?animalGroup ;
+               blv:epidemics/schema:name ?epidemic ;
+               blv:epidemics/skos:broader/schema:name ?epidemicGroup ;
+               schema:containedInPlace/schema:name ?municipality .
+ OPTIONAL {
+  ?observation schema:containedInPlace/schema:containedInPlace ?cantonIri .
+  ?cantonIri a <https://schema.ld.admin.ch/Canton> ;
+             schema:alternateName ?canton .
+ }
+ BIND (1 as ?count)
+
+ FILTER(langMatches(lang(?animalSpecie), "de"))
+ FILTER(langMatches(lang(?animalGroup), "de"))
+ FILTER(langMatches(lang(?epidemic), "de"))
+ FILTER(langMatches(lang(?epidemicGroup), "de"))
+} GROUP BY ?publicationDate ?canton ?municipality ?animalSpecie ?epidemic ?epidemicGroup ?animalGroup ?count ORDER BY ?publicationDate ?canton'''
+
+[[cells]]
+kind = 2
+language = "sparql"
+value = '''
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+INSERT { <http://example/egbook> dc:title  "This is an example title" } WHERE {}'''
