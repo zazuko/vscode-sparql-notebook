@@ -28,7 +28,7 @@ export class ConnectionSourceStatusBarItem extends NotebookCellStatusBarItem {
     constructor(cell: SparqlNotebookCell, alignment: NotebookCellStatusBarAlignment) {
         super('', alignment);
         const sparqlQuery = cell.sparqlQuery;
-        let endpointsFromCell = sparqlQuery.extractEndpoint().getEndpoints();
+        const endpointsFromCell = sparqlQuery.extractEndpoint().getEndpoints();
         if (endpointsFromCell.length > 0) {
             if (endpointsFromCell[0].kind === EndpointKind.Http) {
                 this.#endpointSource = EndpointSource.cell;

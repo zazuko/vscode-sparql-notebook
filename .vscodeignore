@@ -3,11 +3,14 @@
 .github/**
 .yarnrc
 .vscode
+.editorconfig
+.prettierrc
+esbuild.mjs
+eslint.config.mjs
 vsc-extension-quickstart.md
+vsx-utils
 samples
 src
 tsconfig.json
-webpack.config.js
 node_modules
-!node_modules/oxigraph
 

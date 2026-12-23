@@ -6,7 +6,7 @@ import * as vscode from "vscode";
  */
 export class SparqlNotebookCell extends vscode.NotebookCellData {
 
-    constructor(kind: vscode.NotebookCellKind, value: string, languageId: string, metadata: { [key: string]: any } | null = null) {
+    constructor(kind: vscode.NotebookCellKind, value: string, languageId: string, metadata: Record<string, unknown> | null = null) {
         super(kind, value, languageId);
         if (metadata) {
             this.metadata = metadata;

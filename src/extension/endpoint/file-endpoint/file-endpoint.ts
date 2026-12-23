@@ -69,8 +69,8 @@ export class FileEndpoint extends Endpoint {
         try {
             const fileContent = await fs.promises.readFile(rdfFile.fsPath, 'utf-8');
             this.#store.load(fileContent, mimeType, rdfFile);
-        } catch (e: any) {
-            const message = e.message ?? e;
+        } catch (e: unknown) {
+            const message = e instanceof Error ? e.message : String(e);
             window.showErrorMessage(`File error: ${message}`);
             console.error(e);
         }
@@ -81,7 +81,7 @@ export class FileEndpoint extends Endpoint {
      * @param sparqlQuery - The SPARQL query to execute.
      * @param execution - The execution object.
      */
-    public async query(sparqlQuery: SparqlQuery, execution?: any): Promise<SimpleHttpResponse> | never {
+    public async query(sparqlQuery: SparqlQuery, _execution?: NotebookCellExecution): Promise<SimpleHttpResponse> | never {
         const handler = this.getQueryKindHandler(sparqlQuery.kind);
 
         if (!handler) {
@@ -111,7 +111,7 @@ export class FileEndpoint extends Endpoint {
         return undefined;
     }
 
-    private getQueryKindHandler(kind: SPARQLQueryKind): { contentType: string, execute: (query: SparqlQuery) => any } | undefined {
+    private getQueryKindHandler(kind: SPARQLQueryKind): { contentType: string, execute: (query: SparqlQuery) => string } | undefined {
         switch (kind) {
             case SPARQLQueryKind.ask:
                 return {
@@ -156,7 +156,7 @@ export class FileEndpoint extends Endpoint {
      * @param shaclGraphAsTurtle - The SHACL graph in Turtle format.
      * @param execution - The execution object.
      */
-    public async validate(shaclGraphAsTurtle: string, execution: NotebookCellExecution): Promise<SimpleHttpResponse> {
+    public async validate(shaclGraphAsTurtle: string, _execution: NotebookCellExecution): Promise<SimpleHttpResponse> {
 
         const fileUri = Uri.file(this.#url);
         const mimeType = this.getMimeType(fileUri);
@@ -176,7 +176,7 @@ export class FileEndpoint extends Endpoint {
                 prefixList.addPrefix(prefix, namespace);
             });
 
-            await dataDataset.import(dataStream as any);
+            await dataDataset.import(dataStream as unknown as Parameters<typeof dataDataset.import>[0]);
 
         } catch (error) {
             return Promise.reject(new Error("SHACL validation failed: Input file " + fileUri.fsPath + " " + error));
@@ -192,9 +192,9 @@ export class FileEndpoint extends Endpoint {
                 prefixList.addPrefix(prefix, namespace);
             });
 
-            const shapeDataset = await rdfEnvironment.dataset().import(shapeStream as any);
+            const shapeDataset = await rdfEnvironment.dataset().import(shapeStream as unknown as Parameters<typeof dataDataset.import>[0]);
 
-            const validator = new SHACLValidator(shapeDataset as any);
+            const validator = new SHACLValidator(shapeDataset as unknown as ConstructorParameters<typeof SHACLValidator>[0]);
             const report = await validator.validate(dataDataset);
             const reportDataset = rdfEnvironment.dataset().addAll(report.dataset);
 

@@ -9,7 +9,7 @@ interface UriComponentProps {
     term: Term;
 }
 
-// eslint-disable-next-line @typescript-eslint/naming-convention
+ 
 export const UriComponent: React.FC<UriComponentProps> = ({ term }) => {
     const [uri, setUri] = useState<Uri | null>(null);
     const [isLinkClicked, setIsLinkClicked] = useState(false);

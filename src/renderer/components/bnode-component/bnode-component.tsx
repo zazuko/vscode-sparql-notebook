@@ -7,7 +7,7 @@ interface BNodeComponentProps {
     term: Term;
 }
 
-// eslint-disable-next-line @typescript-eslint/naming-convention
+ 
 export const BNodeComponent: React.FC<BNodeComponentProps> = ({ term }) => {
     const [blankNode, setBlankNode] = useState<BlankNode | null>(null);
 

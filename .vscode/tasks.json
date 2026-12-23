@@ -9,6 +9,23 @@
       "group": "build"
     },
     {
+      "type": "npm",
+      "script": "watch",
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "esbuild",
+        "pattern": {
+          "regexp": "^$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "^\\[watch\\] build started",
+          "endsPattern": "^\\[watch\\] build finished"
+        }
+      },
+      "group": "build"
+    },
+    {
       "label": "Set Open VSX Dependencies",
       "type": "shell",
       "command": "node ${workspaceFolder}/vsx-utils/replace-deps.js",

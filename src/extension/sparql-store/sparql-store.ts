@@ -11,21 +11,12 @@ export enum RdfMimeType {
     nQuads = 'application/n-quads',
 }
 
-const allowedQueryOptions = ['use_default_graph_as_union'];
-
-
 interface QueryOptions {
     base_iri: string, // base IRI to resolve relative IRIs in the query
     use_default_graph_as_union: boolean, // the default graph in the query is the union of all the dataset graphs
     default_graph: (NamedNode | BlankNode)[], // the default graph of the query is the union of the store default graph and the http://example.com graph
     named_graphs: (NamedNode | BlankNode)[], // we restrict the available named graphs to the two listed
     results_format: string, // the response will be serialized a string in the JSON format (media types like application/sparql-results+json also work)
-}
-
-interface ParserOptions {
-    base_iri: string,
-    format: RdfMimeType,
-    to_graph_name: NamedNode | BlankNode,
 }
 
 /**
@@ -139,7 +130,7 @@ export class SparqlStore {
         }
 
         const options = this.#queryOptions;
-        this.#store.update(query.queryString, options as any);
+        this.#store.update(query.queryString, options as unknown as Parameters<Store['update']>[1]);
     }
 
     /**

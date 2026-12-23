@@ -1,0 +1,13 @@
+{
+  "printWidth": 100,
+  "singleQuote": true,
+  "tabWidth": 4,
+  "overrides": [
+    {
+      "files": ["*.json", "*.mjs", "*.yml", "*.yaml", "*.css"],
+      "options": {
+        "tabWidth": 2
+      }
+    }
+  ]
+}

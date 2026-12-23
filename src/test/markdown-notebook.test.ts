@@ -272,7 +272,7 @@ SELECT ?s ?p ?o WHERE {
         assert.ok(result.results.bindings, 'Result should have bindings');
 
         // Verify that our test data is in the results
-        const hasTestValue = result.results.bindings.some((binding: any) =>
+        const hasTestValue = result.results.bindings.some((binding: { o?: { value: string } }) =>
             binding.o && binding.o.value === 'markdown test value'
         );
         assert.ok(hasTestValue, 'Results should contain the test value from the Turtle file');

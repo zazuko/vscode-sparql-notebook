@@ -1,5 +1,6 @@
 import { WebviewPanel, ExtensionContext, ViewColumn, window, Uri, TreeItemCollapsibleState } from "vscode";
 
+import * as fs from "fs";
 import * as path from "path";
 
 import { EndpointConnectionTreeDataProvider } from "../../sparql-connection-menu/endpoint-tree-data-provider.class";
@@ -88,18 +89,18 @@ export class EndpointEditorPanel {
         const indexHtmlPath = path.join(appDistPath.fsPath, 'index.html');
         let indexHtml = '';
         try {
-            indexHtml = require('fs').readFileSync(indexHtmlPath, 'utf8');
+            indexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
         } catch (e) {
             return `<html><body><h1>Could not load Angular app</h1><pre>${e}</pre></body></html>`;
         }
         // Rewrite local resource URLs to webview URIs
         indexHtml = indexHtml.replace(/src=\"(.+?)\"/g, (match, src) => {
-            if (src.startsWith('http') || src.startsWith('data:')) return match;
+            if (src.startsWith('http') || src.startsWith('data:')) {return match;}
             const resourceUri = panel.webview.asWebviewUri(Uri.file(path.join(appDistPath.fsPath, src)));
             return `src=\"${resourceUri}\"`;
         });
         indexHtml = indexHtml.replace(/href=\"(.+?)\"/g, (match, href) => {
-            if (href.startsWith('http') || href.startsWith('data:') || href.startsWith('#')) return match;
+            if (href.startsWith('http') || href.startsWith('data:') || href.startsWith('#')) {return match;}
             const resourceUri = panel.webview.asWebviewUri(Uri.file(path.join(appDistPath.fsPath, href)));
             return `href=\"${resourceUri}\"`;
         });

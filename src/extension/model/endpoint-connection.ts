@@ -1,6 +1,6 @@
-import { EndpointConfiguration } from './endpoint-configuration-v1';
+import { EndpointConfigurationV1 } from './endpoint-configuration-v1';
 
 export interface EndpointConnection {
-    data: EndpointConfiguration;
+    data: EndpointConfigurationV1;
 }
 

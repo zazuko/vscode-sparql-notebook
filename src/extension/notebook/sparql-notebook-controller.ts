@@ -38,7 +38,7 @@ export class SparqlNotebookController {
    * @param _controller - The notebook controller for the notebook document.
    */
   #execute(cells: NotebookCell[], _notebook: NotebookDocument, _controller: NotebookController): void {
-    for (let cell of cells) {
+    for (const cell of cells) {
       this.#executeCell(cell);
     }
   }

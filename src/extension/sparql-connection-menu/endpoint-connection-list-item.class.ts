@@ -1,14 +1,14 @@
 import * as vscode from "vscode";
 import * as path from "path";
-import { EndpointConfiguration } from "../model/endpoint-configuration-v1";
+import { EndpointConfigurationV1 } from "../model/endpoint-configuration-v1";
 
 
 export class EndpointConnectionListItem extends vscode.TreeItem {
     constructor(
-        public readonly config: EndpointConfiguration,
+        public readonly config: EndpointConfigurationV1,
         public readonly isActive: boolean,
-        public readonly collapsibleState: vscode.TreeItemCollapsibleState,
-        public readonly command?: vscode.Command
+        public override readonly collapsibleState: vscode.TreeItemCollapsibleState,
+        public override readonly command?: vscode.Command
     ) {
         super(config.name, collapsibleState);
 

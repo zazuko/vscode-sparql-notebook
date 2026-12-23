@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 
 import { Term } from '../../model/sparql-result-json.model';
-import { prefix } from '../../prefix.class';
 import { UriComponent } from '../uri-component/uri-component';
 import { LiteralComponent } from '../literal-component/literal-component';
 import { BNodeComponent } from '../bnode-component/bnode-component';
@@ -16,7 +15,7 @@ interface TripleComponentProps {
     term: Term;
 }
 
-// eslint-disable-next-line @typescript-eslint/naming-convention
+ 
 export const TripleComponent: React.FC<TripleComponentProps> = ({ term }) => {
     const [tripleTerm, setTripleTerm] = useState<Term[] | null>(null);
 

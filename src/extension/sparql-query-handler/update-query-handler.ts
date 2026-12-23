@@ -1,3 +1,4 @@
+import { NotebookCellExecution } from "vscode";
 import { SimpleHttpResponse } from "../endpoint/endpoint";
 import { SparqlNotebookCell } from "../notebook/sparql-notebook-cell";
 import { SparqlQueryHandler } from "./sparql-query-handler";
@@ -17,7 +18,7 @@ export class UpdateQueryHandler extends SparqlQueryHandler {
      * @returns The output for the notebook cell.
      */
     // Note: UPDATE queries typically do not return results, so we just acknowledge the execution.
-    handle(_queryResult: SimpleHttpResponse, sparqlCell: SparqlNotebookCell, execution: any) {
+    handle(_queryResult: SimpleHttpResponse, _sparqlCell: SparqlNotebookCell, execution: NotebookCellExecution) {
         execution.replaceOutput([]);
         execution.end(true, Date.now());
     }
