@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
+import { parse as parseToml } from 'smol-toml';
 
 suite('Notebook File Binding Test Suite', () => {
     let tmpDir: string;
@@ -116,7 +117,8 @@ suite('Notebook File Binding Test Suite', () => {
         const document = await openAndWaitForFile(uri);
         assert.strictEqual(document.cellAt(0).document.languageId, 'shacl');
         assert.ok(await document.save());
-        assert.strictEqual(JSON.parse(fs.readFileSync(uri.fsPath, 'utf8'))[0].language, 'shacl');
+        const savedToml = parseToml(fs.readFileSync(uri.fsPath, 'utf8')) as { cells?: Array<{ language?: string }> };
+        assert.strictEqual(savedToml.cells?.[0]?.language, 'shacl');
 
         await vscode.commands.executeCommand('workbench.action.closeAllEditors');
         const reopenedUri = vscode.Uri.file(path.join(tmpDir, 'reopened.sparqlbook'));

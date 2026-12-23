@@ -90,7 +90,7 @@ export class SparqlNotebookSerializer implements vscode.NotebookSerializer {
                 item.kind,
                 item.value ?? "",
                 item.language ?? "sparql",
-                item.metadata ?? null
+                item.metadata ? { ...item.metadata } : null
             );
         });
 
