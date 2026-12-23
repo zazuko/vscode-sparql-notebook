@@ -272,7 +272,7 @@
     "@rdfjs-elements/formats-pretty": "^0.6.8",
     "@zazuko/env": "^3.0.1",
     "@zazuko/prefixes": "^2.2.0",
-    "oxigraph": "^0.5.0-beta.4 ",
+    "oxigraph": "^0.5.0-beta.4",
     "rdf-validate-shacl": "^0.6.5",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
