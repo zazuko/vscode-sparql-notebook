@@ -1,6 +1,8 @@
 # VSCode SPARQL Notebook
 
 
+⚠️ Note: Serialization has changed. The new formatat is more git friendly. Once a `.sparqlbook` file is saved in the new TOML format, older versions of the extension (`<= 1.0.15`) will not be able to open it.
+
 This extension provides a _SPARQL Notebook_ mode for [Visual Studio Code](https://code.visualstudio.com). This is a powerful way to document SPARQL queries and make them execute as notebook code cells.
 
 Use a SPARQL notebook to:
