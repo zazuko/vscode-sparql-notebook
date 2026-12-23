@@ -28,7 +28,7 @@ export const exportToMarkdown = async (documentToExportUri: vscode.Uri) => {
                 markdown += `${cell.value}\n`;
             } else if (cell.kind === vscode.NotebookCellKind.Code) {
                 let sparqlQuery = cell.value;
-                if (cell.metadata?.file) {
+                if (cell.metadata?.['file']) {
                     sparqlQuery = cell.value.replace(/^# from file.*\n/, '');
                 }
                 markdown += `\n\`\`\`sparql\n${sparqlQuery}\n\`\`\`\n`;

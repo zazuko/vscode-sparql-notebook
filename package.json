@@ -235,7 +235,8 @@
     ]
   },
   "scripts": {
-    "vscode:prepublish": "npm run compile",
+    "vscode:prepublish": "npm run typecheck && npm run compile",
+    "typecheck": "tsc -b --noEmit && tsc -p src/test/tsconfig.json --noEmit",
     "test": "tsc -p src/test/tsconfig.json && vscode-test",
     "test:unit": "tsc -p src/test/tsconfig.json && mocha --ui tdd out/test/prefix-tracker.test.js",
     "compile": "npm run clean && npm run copy:oxigraph && npm run esbuild",

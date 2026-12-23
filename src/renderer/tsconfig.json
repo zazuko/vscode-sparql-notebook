@@ -1,7 +1,7 @@
 {
   "extends": "../tsconfig-base.json",
   "compilerOptions": {
-    // noEmit prevents the default tsc from building this--we use webpack instead
+    // noEmit prevents the default tsc from building this--we use esbuild instead
     "noEmit": true,
     "rootDir": ".",
     "module": "esnext",
