@@ -238,7 +238,7 @@
     "vscode:prepublish": "npm run typecheck && npm run compile",
     "typecheck": "tsc -b --noEmit && tsc -p src/test/tsconfig.json --noEmit",
     "test": "tsc -p src/test/tsconfig.json && vscode-test",
-    "test:unit": "tsc -p src/test/tsconfig.json && mocha --ui tdd out/test/prefix-tracker.test.js",
+    "test:unit": "tsc -p src/test/tsconfig.json && mocha --ui tdd out/test/prefix-tracker.test.js out/test/uri-validation.test.js",
     "test:webview": "cd src/webview/endpoint/endpoint-view && npx ng test --watch=false --browsers=ChromeHeadless",
     "check": "npm run typecheck && npm run lint && npm run test:unit",
     "compile": "npm run clean && npm run esbuild && npm run build:webview",
@@ -255,8 +255,6 @@
   "devDependencies": {
     "@types/mocha": "^10.0.10",
     "@types/node": "18.x",
-    "@types/react": "^18.3.22",
-    "@types/react-dom": "^18.2.7",
     "@types/vscode": "^1.90.0",
     "@types/vscode-notebook-renderer": "^1.72.3",
     "@typescript-eslint/eslint-plugin": "^8.58.1",
@@ -274,8 +272,6 @@
     "@zazuko/prefixes": "^2.2.0",
     "oxigraph": "^0.5.14",
     "rdf-validate-shacl": "^0.6.5",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
     "smol-toml": "^1.9.1",
     "tslib": "^2.8.1"
   },
