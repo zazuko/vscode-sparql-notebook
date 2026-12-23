@@ -56,12 +56,17 @@ export async function migrateEndpointConfigurationsToV1(configs: (EndpointConfig
 
 
 export async function migratePassword(uuid: string, oldPasswordKey: string, context: vscode.ExtensionContext): Promise<string> {
-    // check if the old password key allready the uuid pattern
-    if (oldPasswordKey === `${extensionId}.${uuid}`) {
+    // check if the old password key already matches the uuid pattern
+    const passwordKey = `${extensionId}.${uuid}`;
+    if (oldPasswordKey === passwordKey) {
         return oldPasswordKey;
     }
     const password = await context.secrets.get(oldPasswordKey);
-    const passwordKey = `${extensionId}.${uuid}`;
-    await context.secrets.store(passwordKey, password || "");
+    if (password) {
+        await context.secrets.store(passwordKey, password);
+    }
+    if (oldPasswordKey) {
+        await context.secrets.delete(oldPasswordKey);
+    }
     return passwordKey;
 }

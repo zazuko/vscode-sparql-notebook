@@ -1,7 +1,7 @@
 import { ExtensionContext, window } from 'vscode';
 
 import { Endpoint } from "../../endpoint";
-import { storageKey } from "../../extension";
+import { storageKey, extensionId } from "../../extension";
 import { notebookEndpoint } from '../../endpoint/endpoint';
 import { SparqlNotebookCellStatusBarItemProvider } from '../../notebook/SparqlNotebookCellStatusBarItemProvider';
 import { SparqlQuery } from '../../endpoint/model/sparql-query';
@@ -9,36 +9,41 @@ import { EndpointConnectionTreeDataProvider } from '../../sparql-connection-menu
 import { EndpointConnectionListItem } from '../../sparql-connection-menu/endpoint-connection-list-item.class';
 import { EndpointConfigurationV1 } from '../../model/endpoint-configuration-v1';
 import { endpointFactory } from '../../endpoint/endpoint-factory';
-import { extensionId } from '../../extension';
+import {
+    hasEndpointOriginChanged,
+    isInsecureRemoteHttpUrl,
+    redactUrlCredentials,
+} from '../../connection/connection-security';
 
-function isInsecureRemoteHttpUrl(urlStr: string | undefined): boolean {
-    if (!urlStr) {
-        return false;
-    }
-    try {
-        const parsed = new URL(urlStr);
-        if (parsed.protocol !== 'http:') {
-            return false;
-        }
-        const host = parsed.hostname.toLowerCase();
-        return host !== 'localhost' && host !== '127.0.0.1' && host !== '::1' && host !== '[::1]';
-    } catch {
-        return false;
-    }
-}
+async function confirmCleartextCredentialsIfNeeded(
+    config: EndpointConfigurationV1,
+    context: ExtensionContext
+): Promise<boolean> {
+    const readPassword = config.passwordKey ? await context.secrets.get(config.passwordKey) : undefined;
+    const hasReadCreds = Boolean(config.user && readPassword);
 
-async function warnIfCleartextCredentials(config: EndpointConfigurationV1, context: ExtensionContext): Promise<void> {
-    const hasReadCreds = Boolean(config.user && config.passwordKey && await context.secrets.get(config.passwordKey));
     const updateKey = config.updatePasswordKey ?? `${extensionId}.${config.id}.updatePassword`;
-    const hasUpdateCreds = Boolean((config.updateUser || config.user) && await context.secrets.get(updateKey));
+    const updatePassword = await context.secrets.get(updateKey);
+    const sameOriginAsRead = !hasEndpointOriginChanged(config.endpointURL, config.updateEndpointURL);
+    // EndpointFactory.createUpdateEndpoint falls back to readPassword only for same-origin update endpoints
+    const effectiveUpdatePassword = updatePassword || (sameOriginAsRead ? readPassword : undefined);
+    const effectiveUpdateUser = config.updateUser || (sameOriginAsRead ? config.user : undefined);
+    const hasUpdateCreds = Boolean(effectiveUpdateUser && effectiveUpdatePassword);
     const hasQleverToken = Boolean(config.isQLever && await context.secrets.get(`${extensionId}.${config.id}.qleverUpdateToken`));
 
-    if ((hasReadCreds && isInsecureRemoteHttpUrl(config.endpointURL)) ||
-        ((hasUpdateCreds || hasQleverToken) && isInsecureRemoteHttpUrl(config.updateEndpointURL))) {
-        window.showWarningMessage(
-            `Connection "${config.name}" sends credentials over unencrypted HTTP. Use HTTPS to protect credentials in transit.`
-        );
+    const sendsReadCredsOverHttp = hasReadCreds && isInsecureRemoteHttpUrl(config.endpointURL);
+    const sendsUpdateCredsOverHttp = (hasUpdateCreds || hasQleverToken) && isInsecureRemoteHttpUrl(config.updateEndpointURL);
+
+    if (!sendsReadCredsOverHttp && !sendsUpdateCredsOverHttp) {
+        return true;
     }
+
+    const choice = await window.showWarningMessage(
+        `Connection "${config.name}" sends credentials over unencrypted HTTP. Use HTTPS to protect credentials in transit. Connect anyway?`,
+        { modal: true },
+        'Connect Anyway'
+    );
+    return choice === 'Connect Anyway';
 }
 
 
@@ -56,7 +61,6 @@ export function connectToEndpoint(
     sparqlNotebookCellStatusBarItemProvider: SparqlNotebookCellStatusBarItemProvider
 ) {
     return async (item?: EndpointConnectionListItem) => {
-        console.log('connectToEndpoint called with item:', item);
         let selectedId = item?.config.id;
 
         if (selectedId === undefined) {
@@ -92,10 +96,13 @@ export function connectToEndpoint(
             return;
         }
 
-
+        // Require explicit confirmation before transmitting any credentials over unencrypted HTTP
+        const allowed = await confirmCleartextCredentialsIfNeeded(endpointConfiguration, context);
+        if (!allowed) {
+            return;
+        }
 
         const readEndpoint = await endpointFactory.createReadOnlyEndpoint(endpointConfiguration, context);
-        await warnIfCleartextCredentials(endpointConfiguration, context);
 
         if (readEndpoint === null) {
             notebookEndpoint.endpoint = null;
@@ -121,7 +128,7 @@ async function testConnectionWithConfiguration(endpoint: Endpoint, config: Endpo
         const result = await endpoint.query(new SparqlQuery("SELECT * WHERE {?s ?p ?o.} LIMIT 1"));
         if (!result || result.status !== 200) {
             window.showErrorMessage(
-                `Failed to connect to "${config.endpointURL}". HTTP status: ${result?.status} ${result?.statusText ?? ''} ${result.data ?? ''}`
+                `Failed to connect to "${redactUrlCredentials(config.endpointURL)}". HTTP status: ${result?.status} ${result?.statusText ?? ''} ${result?.data ?? ''}`
             );
             return null;
         }

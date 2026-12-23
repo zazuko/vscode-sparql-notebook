@@ -30,6 +30,10 @@
           <span style="color: var(--vscode-editorError-foreground); font-size: 0.95em; margin-top: 2px;">
             Endpoint URL is required.
           </span>
+          } @else if (form.get('endpointURL')?.touched && form.get('endpointURL')?.hasError('embeddedCredentials')) {
+          <span style="color: var(--vscode-editorError-foreground); font-size: 0.95em; margin-top: 2px;">
+            Do not include username or password in the URL. Use the Username and Password fields below.
+          </span>
           } @else if (form.get('endpointURL')?.touched && (form.get('endpointURL')?.hasError('invalidProtocol') || form.get('endpointURL')?.hasError('invalidUrl'))) {
           <span style="color: var(--vscode-editorError-foreground); font-size: 0.95em; margin-top: 2px;">
             Enter a valid http://, https://, or file:/// URL.
@@ -81,6 +85,11 @@
             Endpoint URL
             <input type="text" formControlName="updateEndpointURL"
               style="background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 2px; padding: 4px 8px; font-size: 1em; outline: none;">
+            @if (form.get('updateEndpointURL')?.touched && form.get('updateEndpointURL')?.hasError('embeddedCredentials')) {
+            <span style="color: var(--vscode-editorError-foreground); font-size: 0.95em; margin-top: 2px;">
+              Do not include username or password in the URL. Use the authentication fields below.
+            </span>
+            }
           </label>
           <label
             style="color: var(--vscode-foreground); font-size: 0.98em; display: flex; flex-direction: column; gap: 2px;">
@@ -119,6 +128,11 @@
             Endpoint URL
             <input type="text" formControlName="updateEndpointURL"
               style="background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); border-radius: 2px; padding: 4px 8px; font-size: 1em; outline: none;">
+            @if (form.get('updateEndpointURL')?.touched && form.get('updateEndpointURL')?.hasError('embeddedCredentials')) {
+            <span style="color: var(--vscode-editorError-foreground); font-size: 0.95em; margin-top: 2px;">
+              Do not include username or password in the URL. Use the authentication fields below.
+            </span>
+            }
           </label>
           <label
             style="color: var(--vscode-foreground); font-size: 0.98em; display: flex; flex-direction: column; gap: 2px;">

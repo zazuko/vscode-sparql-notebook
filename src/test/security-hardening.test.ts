@@ -24,6 +24,16 @@ import {
     parseSparqlAskJson,
     parseSparqlSelectJson,
 } from '../extension/sparql-query-handler/helper/sparql-json-parser';
+import {
+    ALLOWED_READ_URL_PROTOCOLS,
+    ALLOWED_UPDATE_URL_PROTOCOLS,
+    hasEndpointOriginChanged,
+    isInsecureRemoteHttpUrl,
+    isValidConfiguredEndpointUrl,
+    isValidConnectionId,
+    redactUrlCredentials,
+    sanitizeConnectionUpdatePayload,
+} from '../extension/connection/connection-security';
 import { SparqlQuery } from '../extension/endpoint/model/sparql-query';
 import { EndpointKind } from '../extension/endpoint/const/endpoint-kind';
 import {
@@ -584,6 +594,132 @@ suite('Security Hardening Unit Test Suite', () => {
                 () => parseSparqlAskJson('{"boolean":"yes"}'),
                 /malformed SPARQL ASK JSON/
             );
+        });
+    });
+
+    suite('M-1: Credential Lifecycle, URL Validation & Origin Isolation', () => {
+        const validUuid = '123e4567-e89b-12d3-a456-426614174000';
+
+        test('isValidConnectionId enforces strict UUID format to prevent SecretStorage key collisions', () => {
+            assert.strictEqual(isValidConnectionId(validUuid), true);
+            assert.strictEqual(isValidConnectionId(`${validUuid}.updatePassword`), false);
+            assert.strictEqual(isValidConnectionId('../other'), false);
+            assert.strictEqual(isValidConnectionId('not-a-uuid'), false);
+            assert.strictEqual(isValidConnectionId(''), false);
+            assert.strictEqual(isValidConnectionId(null), false);
+        });
+
+        test('isValidConfiguredEndpointUrl and sanitizeConnectionUpdatePayload reject embedded URL credentials and invalid IDs', () => {
+            assert.strictEqual(isValidConfiguredEndpointUrl('https://example.org/sparql', ALLOWED_READ_URL_PROTOCOLS), true);
+            assert.strictEqual(isValidConfiguredEndpointUrl('file:///tmp/data.ttl', ALLOWED_READ_URL_PROTOCOLS), true);
+            assert.strictEqual(isValidConfiguredEndpointUrl('https://user:pass@example.org/sparql', ALLOWED_READ_URL_PROTOCOLS), false);
+            assert.strictEqual(isValidConfiguredEndpointUrl('https://user@example.org/sparql', ALLOWED_READ_URL_PROTOCOLS), false);
+            assert.strictEqual(isValidConfiguredEndpointUrl('file:///tmp/data.ttl', ALLOWED_UPDATE_URL_PROTOCOLS), false);
+            assert.strictEqual(isValidConfiguredEndpointUrl('javascript:alert(1)', ALLOWED_READ_URL_PROTOCOLS), false);
+
+            // Rejects non-UUID id
+            assert.strictEqual(
+                sanitizeConnectionUpdatePayload({
+                    id: `${validUuid}.updatePassword`,
+                    endpointURL: 'https://example.org/sparql',
+                }),
+                null
+            );
+
+            // Rejects embedded credentials in endpointURL or updateEndpointURL
+            assert.strictEqual(
+                sanitizeConnectionUpdatePayload({
+                    id: validUuid,
+                    endpointURL: 'https://admin:secret@example.org/sparql',
+                }),
+                null
+            );
+            assert.strictEqual(
+                sanitizeConnectionUpdatePayload({
+                    id: validUuid,
+                    endpointURL: 'https://example.org/sparql',
+                    updateEndpointURL: 'https://admin:secret@example.org/update',
+                }),
+                null
+            );
+
+            // Strips all credentials when switching to a file:// endpoint
+            const fileSanitized = sanitizeConnectionUpdatePayload({
+                id: validUuid,
+                name: 'Local TTL',
+                endpointURL: 'file:///workspace/data.ttl',
+                user: 'alice',
+                password: 'secret',
+                isQLever: true,
+                updateEndpointURL: 'https://example.org/update',
+                updateUser: 'bob',
+                updatePassword: 'secret2',
+                qleverUpdateToken: 'tok',
+            });
+            assert.ok(fileSanitized);
+            assert.strictEqual(fileSanitized.user, '');
+            assert.strictEqual(fileSanitized.isQLever, false);
+            assert.strictEqual(fileSanitized.updateEndpointURL, '');
+            assert.strictEqual(fileSanitized.updateUser, '');
+            assert.strictEqual('password' in fileSanitized, false);
+            assert.strictEqual('updatePassword' in fileSanitized, false);
+            assert.strictEqual('qleverUpdateToken' in fileSanitized, false);
+        });
+
+        test('hasEndpointOriginChanged detects cross-host, cross-port, scheme downgrade, and HTTP->file changes', () => {
+            assert.strictEqual(
+                hasEndpointOriginChanged('https://example.org/sparql', 'https://example.org/query'),
+                false
+            );
+            assert.strictEqual(
+                hasEndpointOriginChanged(undefined, 'https://example.org/sparql'),
+                false
+            );
+            assert.strictEqual(
+                hasEndpointOriginChanged('https://a.example.org/sparql', 'https://b.example.org/sparql'),
+                true
+            );
+            assert.strictEqual(
+                hasEndpointOriginChanged('https://example.org:8443/sparql', 'https://example.org:9443/sparql'),
+                true
+            );
+            assert.strictEqual(
+                hasEndpointOriginChanged('https://example.org/sparql', 'http://example.org/sparql'),
+                true
+            );
+            assert.strictEqual(
+                hasEndpointOriginChanged('https://example.org/sparql', 'file:///data.ttl'),
+                true
+            );
+            assert.strictEqual(
+                hasEndpointOriginChanged('https://example.org/sparql', ''),
+                true
+            );
+        });
+
+        test('isInsecureRemoteHttpUrl flags non-loopback HTTP including LAN IPs and allows loopback/HTTPS', () => {
+            assert.strictEqual(isInsecureRemoteHttpUrl('https://example.org/sparql'), false);
+            assert.strictEqual(isInsecureRemoteHttpUrl('http://localhost:3030/sparql'), false);
+            assert.strictEqual(isInsecureRemoteHttpUrl('http://sub.localhost:3030/sparql'), false);
+            assert.strictEqual(isInsecureRemoteHttpUrl('http://127.0.0.1:3030/sparql'), false);
+            assert.strictEqual(isInsecureRemoteHttpUrl('http://[::1]:3030/sparql'), false);
+            assert.strictEqual(isInsecureRemoteHttpUrl('http://[::ffff:127.0.0.1]:3030/sparql'), false);
+
+            assert.strictEqual(isInsecureRemoteHttpUrl('http://example.org/sparql'), true);
+            assert.strictEqual(isInsecureRemoteHttpUrl('http://192.168.1.50:3030/sparql'), true);
+            assert.strictEqual(isInsecureRemoteHttpUrl('http://10.0.0.5:3030/sparql'), true);
+        });
+
+        test('redactUrlCredentials strips embedded username/password from URLs', () => {
+            assert.strictEqual(
+                redactUrlCredentials('https://alice:topsecret@example.org/sparql'),
+                'https://%5BREDACTED%5D:%5BREDACTED%5D@example.org/sparql'
+            );
+            assert.strictEqual(
+                redactUrlCredentials('https://example.org/sparql'),
+                'https://example.org/sparql'
+            );
+            assert.strictEqual(redactUrlCredentials('not a url'), '[INVALID URL]');
         });
     });
 });

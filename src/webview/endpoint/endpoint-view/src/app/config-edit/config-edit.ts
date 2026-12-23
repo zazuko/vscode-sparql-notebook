@@ -30,6 +30,9 @@ function endpointUrlValidator(allowedProtocols: string[]): ValidatorFn {
       if (!allowedProtocols.includes(parsed.protocol)) {
         return { invalidProtocol: true };
       }
+      if (parsed.username || parsed.password) {
+        return { embeddedCredentials: true };
+      }
       if (parsed.protocol === 'file:' && (!parsed.pathname || parsed.pathname === '/')) {
         return { invalidUrl: true };
       }
@@ -220,6 +223,7 @@ export class ConfigEdit {
       this.form.controls['qleverUpdateToken'].markAsTouched();
       this.form.controls['updateEndpointURL'].markAsTouched();
       this.form.controls['updateUser'].markAsTouched();
+      this.form.controls['updatePassword'].markAsTouched();
     }
 
   }

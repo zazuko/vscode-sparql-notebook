@@ -22,6 +22,10 @@ export class Connection {
         this.#connection.set(event.data.data as EndpointConfigurationV1);
       } else if (event.data?.type === 'file-selected' && typeof event.data.data === 'string') {
         this.#selectedFile.set({ url: event.data.data, seq: ++this.#fileSelectSeq });
+      } else if (event.data?.type === 'connection-deleted' && event.data.data?.id) {
+        if (this.#connection()?.id === event.data.data.id) {
+          this.#connection.set(null);
+        }
       }
     });
   }

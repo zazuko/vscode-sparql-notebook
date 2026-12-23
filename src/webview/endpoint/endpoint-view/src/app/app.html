@@ -5,7 +5,7 @@
   </h1>
 </header>
 
-@if (!showEditForm()) {
+@if (!showEditForm() || !connectionService.connection()) {
 <section style="margin: 24px 0;">
   <dl style="display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; align-items: center;">
     <dt style="font-weight: 500; color: var(--vscode-descriptionForeground);">Endpoint URL:</dt>

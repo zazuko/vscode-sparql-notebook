@@ -30,6 +30,10 @@ export class EndpointConnectionTreeDataProvider implements TreeDataProvider<Endp
     this.refresh();
   }
 
+  isActive(connId: string): boolean {
+    return this.#activeConn !== null && this.#activeConn === connId;
+  }
+
   getActiveConnection(): EndpointConfigurationV1 | null {
     const connections = connectionManager.getConnections();
 

@@ -4,6 +4,7 @@ import { HttpEndpoint } from "./http-endpoint/http-endpoint";
 import { FileEndpoint } from "./file-endpoint/file-endpoint";
 import { Endpoint } from "./endpoint";
 import { extensionId } from '../extension';
+import { hasEndpointOriginChanged } from '../connection/connection-security';
 
 export function isFileEndpointUrl(url: string | undefined): boolean {
     if (!url) {
@@ -47,12 +48,16 @@ class EndpointFactory {
             const accessToken = qleverAccessTokenFromStore ?? '';
             return new HttpEndpoint(configuration.updateEndpointURL, configuration.user ?? '', accessToken, true);
         }
-        // get the update password from the secret store, falling back to the read password if not set
+        // get the update password from the secret store, falling back to the read password
+        // ONLY when the update endpoint shares the exact same origin as the read endpoint
         const updatePasswordKey = configuration.updatePasswordKey ?? `${extensionId}.${configuration.id}.updatePassword`;
         const updatePasswordFromStore = await context.secrets.get(updatePasswordKey);
-        const readPasswordFromStore = configuration.passwordKey ? await context.secrets.get(configuration.passwordKey) : undefined;
+        const sameOriginAsRead = !hasEndpointOriginChanged(configuration.endpointURL, configuration.updateEndpointURL);
+        const readPasswordFromStore = sameOriginAsRead && configuration.passwordKey
+            ? await context.secrets.get(configuration.passwordKey)
+            : undefined;
         const password = updatePasswordFromStore || readPasswordFromStore || '';
-        const user = configuration.updateUser || configuration.user || '';
+        const user = configuration.updateUser || (sameOriginAsRead ? configuration.user : '') || '';
         return new HttpEndpoint(configuration.updateEndpointURL, user, password);
     }
 

@@ -97,7 +97,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
   vscode.commands.registerCommand(
     `${extensionId}.deleteConnectionConfiguration`,
-    deleteConnection(context, connectionsSidepanel)
+    deleteConnection(context, connectionsSidepanel, sparqlNotebookCellStatusBarItemProvider, endpointEditorPanel)
   );
 
   vscode.commands.registerCommand(

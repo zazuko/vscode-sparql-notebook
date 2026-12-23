@@ -6,12 +6,13 @@ import * as path from "path";
 import { EndpointConnectionTreeDataProvider } from "../../sparql-connection-menu/endpoint-tree-data-provider.class";
 import { SparqlNotebookCellStatusBarItemProvider } from "../../notebook/SparqlNotebookCellStatusBarItemProvider";
 import { EndpointConnectionListItem } from "../../sparql-connection-menu/endpoint-connection-list-item.class";
-import { EndpointConfigurationV1, EndpointConfigurationV1WithPassword } from "../../model/endpoint-configuration-v1";
+import { EndpointConfigurationV1 } from "../../model/endpoint-configuration-v1";
 import { connectionManager } from "../../extension";
 import { connectToEndpoint } from "../../commands/sparql-connection/connect-to-endpoint";
-
-const ALLOWED_READ_URL_PROTOCOLS = new Set(['http:', 'https:', 'file:']);
-const ALLOWED_UPDATE_URL_PROTOCOLS = new Set(['http:', 'https:']);
+import {
+    isFileEndpointUrlString,
+    sanitizeConnectionUpdatePayload,
+} from "../../connection/connection-security";
 
 function escapeHtml(text: string): string {
     return text
@@ -22,96 +23,14 @@ function escapeHtml(text: string): string {
         .replace(/'/g, '&#39;');
 }
 
-function isValidEndpointUrl(value: string, allowedProtocols: Set<string>): boolean {
-    if (!value) {
-        return true;
-    }
-    try {
-        const parsed = new URL(value);
-        if (!allowedProtocols.has(parsed.protocol)) {
-            return false;
-        }
-        if (parsed.protocol === 'file:') {
-            return Boolean(parsed.pathname && parsed.pathname !== '/' && Uri.parse(value).fsPath);
-        }
-        return true;
-    } catch {
-        return false;
-    }
-}
-
-function isFileUrl(value: string | undefined): boolean {
-    if (!value) {
-        return false;
-    }
-    try {
-        return new URL(value).protocol === 'file:';
-    } catch {
-        return false;
-    }
-}
-
-function sanitizeConnectionUpdate(data: unknown): Partial<EndpointConfigurationV1WithPassword> | null {
-    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+function sanitizeConnectionUpdate(data: unknown) {
+    const sanitized = sanitizeConnectionUpdatePayload(data);
+    if (!sanitized) {
         return null;
     }
-    const raw = data as Record<string, unknown>;
-    if (typeof raw['id'] !== 'string' || raw['id'].trim().length === 0) {
+    if (isFileEndpointUrlString(sanitized.endpointURL) && !Uri.parse(sanitized.endpointURL!).fsPath) {
         return null;
     }
-
-    const sanitized: Partial<EndpointConfigurationV1WithPassword> = {
-        id: raw['id'],
-    };
-
-    if (typeof raw['configVersion'] === 'number' && Number.isFinite(raw['configVersion'])) {
-        sanitized.configVersion = raw['configVersion'];
-    }
-    if (typeof raw['name'] === 'string') {
-        sanitized.name = raw['name'];
-    }
-    if (typeof raw['endpointURL'] === 'string') {
-        if (!isValidEndpointUrl(raw['endpointURL'], ALLOWED_READ_URL_PROTOCOLS)) {
-            return null;
-        }
-        sanitized.endpointURL = raw['endpointURL'];
-    }
-    if (typeof raw['user'] === 'string') {
-        sanitized.user = raw['user'];
-    }
-    if (typeof raw['updateEndpointURL'] === 'string') {
-        if (!isValidEndpointUrl(raw['updateEndpointURL'], ALLOWED_UPDATE_URL_PROTOCOLS)) {
-            return null;
-        }
-        sanitized.updateEndpointURL = raw['updateEndpointURL'];
-    }
-    if (typeof raw['updateUser'] === 'string') {
-        sanitized.updateUser = raw['updateUser'];
-    }
-    if (typeof raw['isQLever'] === 'boolean') {
-        sanitized.isQLever = raw['isQLever'];
-    }
-    if (typeof raw['password'] === 'string') {
-        sanitized.password = raw['password'];
-    }
-    if (typeof raw['updatePassword'] === 'string') {
-        sanitized.updatePassword = raw['updatePassword'];
-    }
-    if (typeof raw['qleverUpdateToken'] === 'string') {
-        sanitized.qleverUpdateToken = raw['qleverUpdateToken'];
-    }
-
-    // File endpoints are strictly read-only
-    if (isFileUrl(sanitized.endpointURL)) {
-        sanitized.user = '';
-        sanitized.isQLever = false;
-        sanitized.updateEndpointURL = '';
-        sanitized.updateUser = '';
-        delete sanitized.password;
-        delete sanitized.updatePassword;
-        delete sanitized.qleverUpdateToken;
-    }
-
     return sanitized;
 }
 
@@ -170,7 +89,7 @@ export class EndpointEditorPanel {
                 const updatedConfigPartial = sanitizeConnectionUpdate(msg['data']);
                 if (!updatedConfigPartial) {
                     console.warn('Rejected invalid update-connection message from webview');
-                    window.showErrorMessage('Invalid endpoint configuration data.');
+                    window.showErrorMessage('Invalid endpoint configuration data. URLs must not contain embedded credentials.');
                     return;
                 }
                 const updatedConfig = await connectionManager.update(updatedConfigPartial);
@@ -209,6 +128,13 @@ export class EndpointEditorPanel {
      */
     public editConnection(config: Partial<EndpointConfigurationV1>) {
         this.#panel?.webview.postMessage({ type: 'active-connection', data: config });
+    }
+
+    /**
+     * Notify the open editor panel if a connection was deleted so stale state is cleared.
+     */
+    public handleConnectionDeleted(deletedId: string): void {
+        this.#panel?.webview.postMessage({ type: 'connection-deleted', data: { id: deletedId } });
     }
 
     // Utility to get webview HTML for Angular app
