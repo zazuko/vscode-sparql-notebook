@@ -6,7 +6,7 @@
     "rootDir": ".",
     "module": "esnext",
     "lib": [
-      "ES2019",
+      "ES2022",
       "dom"
     ],
     "jsx": "react-jsx",

@@ -239,6 +239,8 @@
     "typecheck": "tsc -b --noEmit && tsc -p src/test/tsconfig.json --noEmit",
     "test": "tsc -p src/test/tsconfig.json && vscode-test",
     "test:unit": "tsc -p src/test/tsconfig.json && mocha --ui tdd out/test/prefix-tracker.test.js",
+    "test:webview": "cd src/webview/endpoint/endpoint-view && npx ng test --watch=false --browsers=ChromeHeadless",
+    "check": "npm run typecheck && npm run lint && npm run test:unit",
     "compile": "npm run clean && npm run esbuild && npm run build:webview",
     "watch": "node esbuild.mjs --watch",
     "lint": "eslint src",
