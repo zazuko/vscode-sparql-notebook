@@ -8,13 +8,19 @@
   {
     "kind": 2,
     "language": "sparql",
-    "value": "# [endpoint=./rdf/a.ttl]\n\nINSERT {\n    ?s ?p ?o\n} WHERE {\n    BIND(<urn:example:subjectddddd> as ?s)\n    BIND(<urn:example:predicatedddd> as ?p)\n    BIND(<urn:example:objectdddd> as ?o).\n}",
+    "value": "\nINSERT {\n    ?s ?p ?o\n} WHERE {\n    BIND(<urn:example:subjectddddd> as ?s)\n    BIND(<urn:example:predicatedddd> as ?p)\n    BIND(<urn:example:objectdddd> as ?o).\n}",
     "metadata": {}
   },
   {
     "kind": 2,
     "language": "sparql",
-    "value": "# [endpoint=./rdf/a.ttl]\n\nASK WHERE {\n  \n    ?s <https://foo.ch/bar/> ?opti .\n  \n}",
+    "value": "SELECT * WHERE {\n    ?s ?p ?o . \n}",
+    "metadata": {}
+  },
+  {
+    "kind": 2,
+    "language": "sparql",
+    "value": "\nASK WHERE {\n  \n    ?s <https://foo.ch/bar/> ?opti .\n  \n}",
     "metadata": {}
   },
   {
@@ -57,6 +63,12 @@
     "kind": 2,
     "language": "sparql",
     "value": "# [endpoint=./rdf/base.ttl]\n\n\nSELECT * WHERE {\n    ?s ?p ?o\n}",
+    "metadata": {}
+  },
+  {
+    "kind": 2,
+    "language": "shacl",
+    "value": "# [endpoint=./rdf/person.ttl]\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX ex: <http://example.org/>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n\nex:PersonShape\n    a sh:NodeShape ;\n    sh:targetClass ex:Person ;\n    sh:property [\n        sh:path ex:name ;\n        sh:datatype xsd:string ;\n        sh:minCount 1 ;\n    ] \n.",
     "metadata": {}
   }
 ]

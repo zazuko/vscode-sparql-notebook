@@ -22,5 +22,23 @@
     "language": "sparql",
     "value": "SELECT * WHERE {\n    ?s ?p ?o\n} LIMIT 10",
     "metadata": {}
+  },
+  {
+    "kind": 2,
+    "language": "sparql",
+    "value": "# [endpoint=http://localhost:7200/repositories/person/statements]\n\nPREFIX ex: <http://example.org/>\n\nINSERT DATA {\n   ex:Alice a ex:Person ;\n            ex:name \"Alice\" ;\n            ex:age 30 .\n\n    ex:Bob a ex:Person ;\n            ex:age 25 .\n}",
+    "metadata": {}
+  },
+  {
+    "kind": 2,
+    "language": "sparql",
+    "value": "# [endpoint=http://localhost:7200/repositories/person]\nPREFIX ex: <http://example.org/>\n\nSELECT ?person WHERE {\n    ?person a ex:Person ;\n} LIMIT 10",
+    "metadata": {}
+  },
+  {
+    "kind": 2,
+    "language": "shacl",
+    "value": "# [endpoint=http://localhost:7200/rest/repositories/person/validate/text]\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX ex: <http://example.org/>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n\nex:PersonShape\n    a sh:NodeShape ;\n    sh:targetClass ex:Person ;\n    sh:property [\n        sh:path ex:name ;\n        sh:datatype xsd:string ;\n        sh:minCount 1 ;\n    ] .",
+    "metadata": {}
   }
 ]

@@ -1,5 +1,5 @@
 
-import { Uri, window } from 'vscode';
+import { NotebookCellExecution, Uri, window } from 'vscode';
 import * as fs from 'fs';
 
 import { Endpoint, SimpleHttpResponse } from '../endpoint';
@@ -7,6 +7,10 @@ import { RdfMimeType, SparqlStore } from '../../sparql-store/sparql-store';
 import { SparqlQuery } from '../model/sparql-query';
 import { SPARQLQueryKind } from "../../const/enum/sparql-query-kind";
 import { MimeType } from '../../const/enum/mime-type';
+import SHACLValidator from 'rdf-validate-shacl';
+import { Readable } from 'stream';
+
+import { rdfEnvironment, prefixList } from '../../rdf/rdf-environment';
 
 /**
  * Represents an HTTP SPARQL endpoint.
@@ -129,8 +133,84 @@ export class FileEndpoint extends Endpoint {
                     contentType: MimeType.turtle,
                     execute: (q) => this.#store.construct(q)
                 };
+            case SPARQLQueryKind.insert:
+            case SPARQLQueryKind.delete:
+            case SPARQLQueryKind.load:
+            case SPARQLQueryKind.clear:
+            case SPARQLQueryKind.drop:
+            case SPARQLQueryKind.create:
+                return {
+                    contentType: MimeType.plainText,
+                    execute: (q) => {
+                        this.#store.update(q);
+                        return 'Update successful';
+                    }
+                };
             default:
                 return undefined;
+        }
+    }
+
+    /**
+     * SHACL validation is not supported for file endpoint.
+     * @param shaclGraphAsTurtle - The SHACL graph in Turtle format.
+     * @param execution - The execution object.
+     */
+    public async validate(shaclGraphAsTurtle: string, execution: NotebookCellExecution): Promise<SimpleHttpResponse> {
+
+        const fileUri = Uri.file(this.#url);
+        const mimeType = this.getMimeType(fileUri);
+        const dataDataset = await rdfEnvironment.dataset();
+        try { // file 
+            if (!mimeType) {
+                return Promise.reject(new Error("SHACL validation failed: File format not supported"));
+            }
+            // Read file content
+            const fileContent = await fs.promises.readFile(fileUri.fsPath, 'utf-8');
+
+            const dataStream = rdfEnvironment.formats.parsers.import(mimeType, Readable.from([fileContent]));
+            if (!dataStream) {
+                return Promise.reject(new Error(`No parser error file ${fileUri.fsPath} with mimeType: ${mimeType}`));
+            }
+            dataStream.on('prefix', (prefix, namespace) => {
+                prefixList.addPrefix(prefix, namespace);
+            });
+
+            await dataDataset.import(dataStream as any);
+
+        } catch (error) {
+            return Promise.reject(new Error("SHACL validation failed: Input file " + fileUri.fsPath + " " + error));
+        }
+
+        try { // shapes graph   
+            const shapeStream = rdfEnvironment.formats.parsers.import(MimeType.turtle, Readable.from([shaclGraphAsTurtle]));
+            if (!shapeStream) {
+                return Promise.reject(new Error(`No parser found for SHACL graph with mimeType: ${MimeType.turtle}`));
+            }
+
+            shapeStream.on('prefix', (prefix, namespace) => {
+                prefixList.addPrefix(prefix, namespace);
+            });
+
+            const shapeDataset = await rdfEnvironment.dataset().import(shapeStream as any);
+
+            const validator = new SHACLValidator(shapeDataset as any);
+            const report = await validator.validate(dataDataset);
+            const reportDataset = rdfEnvironment.dataset().addAll(report.dataset);
+
+            const reportTurtle = await reportDataset.serialize(
+                { format: MimeType.turtle, prefixes: prefixList.serializerPrefixes }
+            );
+
+            const response: SimpleHttpResponse = {
+                headers: { 'content-type': MimeType.turtle },
+                data: reportTurtle,
+                status: 200,
+                statusText: 'OK'
+            };
+            return Promise.resolve(response);
+        } catch (error) {
+            return Promise.reject(new Error("SHACL validation failed: SHACL cell parse error " + error));
         }
     }
 }

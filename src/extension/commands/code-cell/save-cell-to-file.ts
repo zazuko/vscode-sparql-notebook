@@ -9,18 +9,27 @@ export async function saveCellToFile(cell: vscode.NotebookCell) {
         return;
     }
 
+    const isSHACL = cell.document.languageId === 'shacl';
+    const isSPARQL = cell.document.languageId === 'sparql';
+
     const notebookDir = vscode.Uri.file(path.dirname(activeNotebook.uri.fsPath));
-    const defaultUri = vscode.Uri.joinPath(notebookDir, 'query.rq');
+    const defaultUri = vscode.Uri.joinPath(notebookDir, isSPARQL ? 'query.rq' : isSHACL ? 'shape.ttl' : '');
+
+    const saveLabel = isSPARQL ? 'Save Query' : isSHACL ? 'Save SHACL Shape' : '';
+    const filters: Record<string, string[]> = {};
+    if (isSHACL) {
+        filters['SHACL Shapes'] = ['ttl'];
+        filters['All Files'] = ['*']
+    }
+    if (isSPARQL) {
+        filters['SPARQL Query'] = ['rq', 'sparql'];
+        filters['All Files'] = ['*']
+    }
 
     const newFileUri = await vscode.window.showSaveDialog({
         defaultUri: defaultUri,
-        filters: {
-            // eslint-disable-next-line @typescript-eslint/naming-convention
-            'SPARQL Query Files': ['rq', 'sparql'],
-            // eslint-disable-next-line @typescript-eslint/naming-convention
-            'All Files': ['*']
-        },
-        saveLabel: 'Save Query',
+        filters,
+        saveLabel,
         title: 'Save Cell to New File'
     });
 
